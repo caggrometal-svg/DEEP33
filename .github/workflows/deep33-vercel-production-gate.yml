@@ -2,7 +2,7 @@ name: DEEP33 Vercel Production Gate
 
 on:
   push:
-    branches: [main, fix/cert-green-live-search-161026]
+    branches: [main]
     paths:
       - "Dockerfile"
       - ".dockerignore"
