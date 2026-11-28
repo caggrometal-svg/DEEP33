@@ -649,3 +649,16 @@ def test_backend_connectivity_audit_uses_representative_search_probe(monkeypatch
     assert captured["fast"] is False
     assert captured["timeout_seconds"] == 8.0
     assert result["search"]["ok"] is True
+
+
+def test_backend_connectivity_audit_requires_real_page_extraction() -> None:
+    source = read("backend/main.py")
+    audit = source.split('@app.get("/v1/connectivity/audit")', 1)[1].split(
+        '@app.get("/v1/network/status")', 1
+    )[0]
+    assert "_fetch_web_source(" in audit
+    assert "direct_timeout_seconds=1.5" in audit
+    assert '"extracted_pages": len(extracted_pages)' in audit
+    assert 'search.get("ok") is True' in audit
+    assert 'and bool(extracted_pages)' in audit
+    assert '"status": "PASS" if extracted_pages else "FAIL"' in audit
