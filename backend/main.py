@@ -3745,7 +3745,63 @@ async def connectivity_audit() -> dict:
         and bool(gateway_status.get("model"))
         and bool(gateway.config.providers)
     )
-    search_ok = bool(search.get("ok")) and isinstance(search.get("results"), list) and len(search["results"]) >= 1
+    search_results = search.get("results") if isinstance(search.get("results"), list) else []
+    fetch_candidates: list[dict[str, Any]] = []
+    seen_domains: set[str] = set()
+    for item in search_results:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or "").strip()
+        parsed = urlparse(url)
+        domain = (parsed.hostname or "").casefold().removeprefix("www.")
+        if parsed.scheme != "https" or not domain or domain in seen_domains:
+            continue
+        seen_domains.add(domain)
+        fetch_candidates.append(item)
+        if len(fetch_candidates) >= 3:
+            break
+
+    fetch_results = await asyncio.gather(
+        *(
+            asyncio.wait_for(
+                _fetch_web_source(
+                    item,
+                    request_id="connectivity-audit",
+                    timeout_seconds=3.0,
+                    direct_timeout_seconds=1.5,
+                ),
+                timeout=3.5,
+            )
+            for item in fetch_candidates
+        ),
+        return_exceptions=True,
+    )
+    extracted_pages = [
+        page for page in fetch_results
+        if isinstance(page, dict) and len(str(page.get("text") or "").strip()) >= 80
+    ]
+    search_ok = (
+        search.get("ok") is True
+        and bool(search_results)
+        and bool(extracted_pages)
+    )
+    search["extraction"] = {
+        "status": "PASS" if extracted_pages else "FAIL",
+        "candidate_count": len(fetch_candidates),
+        "extracted_pages": len(extracted_pages),
+        "distinct_domains": len({str(page.get("domain") or "") for page in extracted_pages if page.get("domain")}),
+        "pages": [
+            {
+                "title": str(page.get("title") or "")[:200],
+                "url": str(page.get("url") or "")[:1000],
+                "domain": str(page.get("domain") or "")[:255],
+                "provider": str(page.get("provider") or "unknown")[:80],
+                "text_chars": int(page.get("text_chars") or len(str(page.get("text") or ""))),
+            }
+            for page in extracted_pages
+        ],
+    }
+    search["ok"] = search_ok
     internet_pass = bool(network.get("internet_available"))
 
     return {
