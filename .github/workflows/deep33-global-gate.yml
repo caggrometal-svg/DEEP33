@@ -8,11 +8,6 @@ on:
   push:
     branches:
       - main
-      - fix/deep33-test-global-101026-resilience-v2
-      - fix/deep33-ttft-under-3s
-      - fix/deep33-global-101026-final-gates
-      - fix/deep33-global-101026-live-search
-      - fix/cert-green-live-search-161026
   pull_request:
     branches:
       - main
