@@ -3,17 +3,22 @@ name: DEEP33 merged-branch cleanup
 on:
   pull_request:
     types: [closed]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
 
 permissions:
   contents: write
+  pull-requests: read
 
 concurrency:
-  group: merged-branch-cleanup-${{ github.event.pull_request.number }}
+  group: deep33-branch-cleanup
   cancel-in-progress: false
 
 jobs:
   delete-merged-branch:
     if: >-
+      github.event_name == 'pull_request' &&
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref != github.event.repository.default_branch
@@ -24,14 +29,87 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request;
-            const branch = pr.head.ref;
+            await github.rest.git.deleteRef({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: `heads/${pr.head.ref}`,
+            });
+            core.notice(`Deleted merged branch: ${pr.head.ref}`);
+
+  prune-already-merged-branches:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove only fully merged, unprotected, unreferenced branches
+        uses: actions/github-script@v7
+        with:
+          script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
+            const { data: repository } = await github.rest.repos.get({ owner, repo });
+            const defaultBranch = repository.default_branch;
 
-            await github.rest.git.deleteRef({
-              owner,
-              repo,
-              ref: `heads/${branch}`,
-            });
+            const [branches, openPRs] = await Promise.all([
+              github.paginate(github.rest.repos.listBranches, {
+                owner, repo, per_page: 100,
+              }),
+              github.paginate(github.rest.pulls.list, {
+                owner, repo, state: "open", per_page: 100,
+              }),
+            ]);
 
-            core.notice(`Deleted merged branch: ${branch}`);
+            const activeHeads = new Set(
+              openPRs
+                .filter(pr => pr.head.repo?.full_name === `${owner}/${repo}`)
+                .map(pr => pr.head.ref)
+            );
+
+            let deleted = 0;
+            let preserved = 0;
+
+            for (const branch of branches) {
+              if (
+                branch.name === defaultBranch ||
+                branch.protected ||
+                activeHeads.has(branch.name)
+              ) {
+                preserved++;
+                continue;
+              }
+
+              try {
+                const { data: comparison } = await github.rest.repos.compareCommits({
+                  owner,
+                  repo,
+                  base: defaultBranch,
+                  head: branch.name,
+                });
+
+                // ahead_by === 0 proves the branch has no commits absent from main.
+                if (comparison.ahead_by !== 0) {
+                  preserved++;
+                  continue;
+                }
+
+                await github.rest.git.deleteRef({
+                  owner,
+                  repo,
+                  ref: `heads/${branch.name}`,
+                });
+                deleted++;
+                core.notice(`Deleted obsolete merged branch: ${branch.name}`);
+              } catch (error) {
+                preserved++;
+                core.warning(`Preserved ${branch.name}: ${error.message}`);
+              }
+            }
+
+            core.summary
+              .addHeading("DEEP33 branch cleanup")
+              .addTable([
+                [{data: "Result", header: true}, {data: "Count", header: true}],
+                ["Branches inspected", String(branches.length)],
+                ["Deleted (fully merged, no open PR, unprotected)", String(deleted)],
+                ["Preserved (active, protected, unique commits, or API error)", String(preserved)],
+              ])
+              .write();
