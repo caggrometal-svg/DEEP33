@@ -24,9 +24,9 @@ services:
       - key: AI_GATEWAY_HEALTH_URL
         value: "https://api.kilo.ai/api/gateway/models"
       - key: AI_GATEWAY_MODEL
-        value: "baidu/ernie-5.5-flash-preview:free"
+        value: "dots-studio/dots-3-note-preview:free"
       - key: AI_GATEWAY_FALLBACKS_JSON
-        value: '[{"name":"kilo-dots3-note","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"dots-studio/dots-3-note-preview:free"},{"name":"kilo-nemotron-3.5-super-vl","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3.5-super-vl:free"},{"name":"kilo-nemotron-3-ultra","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3-ultra:free"}]'
+        value: '[{"name":"kilo-nemotron-550b","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3-ultra-550b-a55b:free"},{"name":"kilo-nemotron-3.5-super-vl","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3.5-super-vl:free"}]'
       - key: AI_TIMEOUT_SECONDS
         value: "45"
       - key: AI_PROVIDER_TIMEOUT_SECONDS
@@ -83,9 +83,9 @@ services:
       - key: AI_GATEWAY_HEALTH_URL
         value: "https://api.kilo.ai/api/gateway/models"
       - key: AI_GATEWAY_MODEL
-        value: "baidu/ernie-5.5-flash-preview:free"
+        value: "dots-studio/dots-3-note-preview:free"
       - key: AI_GATEWAY_FALLBACKS_JSON
-        value: '[{"name":"kilo-dots3-note","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"dots-studio/dots-3-note-preview:free"},{"name":"kilo-nemotron-3.5-super-vl","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3.5-super-vl:free"},{"name":"kilo-nemotron-3-ultra","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3-ultra:free"}]'
+        value: '[{"name":"kilo-nemotron-550b","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3-ultra-550b-a55b:free"},{"name":"kilo-nemotron-3.5-super-vl","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3.5-super-vl:free"}]'
       - key: AI_TIMEOUT_SECONDS
         value: "45"
       - key: AI_PROVIDER_TIMEOUT_SECONDS
@@ -142,9 +142,9 @@ services:
       - key: AI_GATEWAY_HEALTH_URL
         value: "https://api.kilo.ai/api/gateway/models"
       - key: AI_GATEWAY_MODEL
-        value: "baidu/ernie-5.5-flash-preview:free"
+        value: "dots-studio/dots-3-note-preview:free"
       - key: AI_GATEWAY_FALLBACKS_JSON
-        value: '[{"name":"kilo-dots3-note","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"dots-studio/dots-3-note-preview:free"},{"name":"kilo-nemotron-3.5-super-vl","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3.5-super-vl:free"},{"name":"kilo-nemotron-3-ultra","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3-ultra:free"}]'
+        value: '[{"name":"kilo-nemotron-550b","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3-ultra-550b-a55b:free"},{"name":"kilo-nemotron-3.5-super-vl","url":"https://api.kilo.ai/api/gateway/chat/completions","health_url":"https://api.kilo.ai/api/gateway/models","model":"nvidia/nemotron-3.5-super-vl:free"}]'
       - key: AI_TIMEOUT_SECONDS
         value: "45"
       - key: AI_PROVIDER_TIMEOUT_SECONDS
