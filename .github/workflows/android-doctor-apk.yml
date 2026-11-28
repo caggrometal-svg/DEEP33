@@ -1,9 +1,6 @@
 name: DEEP33 Doctor APK
 
 on:
-  push:
-    branches:
-      - doctor/deep33-architecture-speed-multiuser-20261008
   workflow_dispatch:
 
 concurrency:
