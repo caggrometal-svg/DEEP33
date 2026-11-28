@@ -17,7 +17,7 @@ on:
       - ".github/workflows/ci.yml"
       - ".github/workflows/production-e2e.yml"
   push:
-    branches: ["main", "fix/cert-green-live-search-161026"]
+    branches: ["main"]
     paths:
       - "backend/search/**"
       - "tools/web_search.py"
