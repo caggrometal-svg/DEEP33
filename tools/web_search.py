@@ -49,7 +49,7 @@ def _http_timeout(seconds: float) -> httpx.Timeout:
         connect=min(1.8, bounded),
         read=min(3.5, bounded),
         write=min(1.5, bounded),
-        pool=min(2.0, bounded),
+        pool=min(4.0, bounded),
     )
 
 
@@ -86,7 +86,7 @@ def _search_http_semaphore(loop: asyncio.AbstractEventLoop) -> asyncio.Semaphore
         if semaphore is None:
             limit = max(
                 4,
-                min(32, int(os.getenv("WEB_SEARCH_HTTP_CONCURRENCY", "32"))),
+                min(20, int(os.getenv("WEB_SEARCH_HTTP_CONCURRENCY", "16"))),
             )
             semaphore = asyncio.Semaphore(limit)
             _SEARCH_HTTP_SEMAPHORES[loop] = semaphore
@@ -102,8 +102,8 @@ async def _search_http_client():
                 timeout=_http_timeout(DEFAULT_TIMEOUT_SECONDS),
                 follow_redirects=True,
                 limits=httpx.Limits(
-                    max_connections=40,
-                    max_keepalive_connections=20,
+                    max_connections=32,
+                    max_keepalive_connections=16,
                     keepalive_expiry=30.0,
                 ),
             ),
