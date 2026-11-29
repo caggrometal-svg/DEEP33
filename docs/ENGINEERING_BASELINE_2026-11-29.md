@@ -160,3 +160,47 @@ These names identify old deployment directions, not proof that every code change
 ### Scope still open
 
 This pass has not yet compared every one of the 248 branch refs against current `main`, inspected all workflow files for every ref, or checked external provider deployment references outside Render. Therefore the complete branch-by-branch retirement list is not yet certified. No branch was deleted in this pass. The next safe step is to finish per-ref compare for the remaining branches, map every open PR and workflow reference, then prepare a deletion batch containing only proven-safe aliases and fully integrated historical refs.
+
+
+## Branch classification — evidence pass 2, 2026-11-29
+
+Additional direct `main...branch` comparisons were completed. GitHub compare reports `ahead_by=0` and no changed files for the following refs, proving their commits are already reachable from current `main`:
+
+- `hardening/deep33-connectivity-release-20261003`
+- `fix/chile-current-news-navigation-181026`
+- `fix/chile-economy-direct-source-diversity-191026`
+- `fix/chile-politics-direct-publisher-recovery-181026`
+- `fix/chile-politics-primary-diversity-181026`
+- `fix/google-news-publisher-source-fallback-181026`
+- `fix/deep33-global-101026-final-gates`
+- `fix/deep33-global-101026-live-search`
+
+These eight refs are **integrated-in-main cleanup candidates**. They remain subject to the open-PR, workflow, deployment and external-reference checks before deletion. In particular, the current list of 41 open PR heads must be cross-checked before any retirement.
+
+Further unique-change candidates from the second comparison batch:
+
+- `fix/chile-current-events-relevance-171026`: 5 commits ahead; search engine and relevance tests, but includes a legacy Railway workflow file.
+- `fix/chile-public-info-portal-fallback-171026`: 4 commits ahead; search resilient path and search-engine tests.
+- `fix/google-news-editorial-resolution`: 8 commits ahead; backend publisher/editorial resolution and API tests.
+- `fix/google-news-publisher-resolution-251026`: 6 commits ahead; backend search hybrid, fetch and tests.
+- `fix/global-news-article-candidate-recovery-171026`: 3 commits ahead; resilient search and tests.
+- `fix/bing-rss-relevance-fallback-20261011` and `fix/bing-rss-unwrapped-links-20261011`: 2 commits ahead each; web search behavior/tests. Their close overlap warrants patch comparison before choosing one.
+- `fix/mojeek-general-web-fallback-20261011`: 1 commit ahead; general web fallback in search engine and tests.
+- `fix/search-expand-rss-news-query`, `fix/search-preserve-query-location-and-intent`, and `fix/search-use-normalized-fallback-query`: each 1 commit ahead; adjacent resilient-search behavior. Treat as one feature family and compare exact patches before salvaging.
+- `fix/search-rss-publisher-domain-diversity`: 2 commits ahead; publisher diversity in engine and web search.
+- `fix/web-fetch-empty-text-20261011`: 15 commits ahead; web extraction/fetch and Edge integration. Broad, high-risk salvage only.
+- `fix/web-fetch-error-diagnostics-20261011`: 1 commit ahead; backend fetch diagnostics.
+- `fix/deep33-global-101026-resilience`: 21 commits ahead; broad backend, workflow, fetch/search and test changes. High-risk, not mergeable wholesale.
+- `fix/economy-search-and-live-ttft-20261013`: 15 commits ahead; backend search, Edge, CI and performance tests. High-risk, not mergeable wholesale.
+- `fix/live-search-provider-reliability-20261013`: 10 commits ahead; search resilience, Edge and provider reliability tests.
+- `fix/production-risk-closure-2026-10-10`: 13 commits ahead; Android, gateway, Edge and tests. High-risk mixed scope.
+- `phase13-search-anchor-ttft-20261012`: 3 commits ahead; search anchor and TTFT tests.
+- `fix/ambiguous-timeout-failover-101026`: 2 commits ahead; gateway timeout/failover and tests.
+- `fix/android-configured-readiness-20261011`: 1 commit ahead; Android readiness/lifecycle code.
+- `fix/first-response-latency`: 2 commits ahead; Android API/generation service.
+
+The following exact comparisons were also inspected and returned ahead commits in their stated areas: `android-failover`, `audit/connectivity-recovery`, `connectivity-hardening`, `deep33-v041-stability`, `feat/free-inference-fallbacks`, `feat/universal-decision-router`, `feat/deep33-live-web-navigation-20261124`, `fix/realtime-news-relevance-evidence-281126`, `fix/render-ai-synthesis-release-261126`, and `fix/render-synthesis-pool-stability-261126`. These remain unique-change candidates; several are substantially behind current main and must be selectively ported, not merged directly.
+
+A compare response with many commits behind does not mean a branch is obsolete. The decisive indicator for integration is `ahead_by=0`; a positive ahead count means the branch still carries commits not reachable from `main`, even when those commits may be stale or incompatible.
+
+No branches were deleted in either evidence pass. The complete 248-ref review remains in progress; the branch cleanup list must not be treated as final until all remaining refs and their external references are checked.
