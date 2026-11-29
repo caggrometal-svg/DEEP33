@@ -1522,8 +1522,13 @@ class WebOrchestrator:
         youcom_available = (
             (
                 len(relevant_provider_names(outcomes)) < required_provider_count
-                or len(selected_domains_for_fallback) < required_domain_count
-                or len(selected) < minimum_coverage
+                or (
+                    strict_news_request
+                    and (
+                        len(selected_domains_for_fallback) < required_domain_count
+                        or len(selected) < minimum_coverage
+                    )
+                )
             )
             and "youcom" in self.fallback_providers
             and "youcom" in self.circuits

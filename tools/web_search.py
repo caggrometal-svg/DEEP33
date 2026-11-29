@@ -1824,11 +1824,13 @@ async def search_web(
     fast: bool = False,
     fresh: bool = False,
 ):
-    from backend.search.engine import _normalise_lookup_query, is_realtime_query
+    from backend.search.engine import is_realtime_query
     from backend.search.resilient import WebOrchestrator, get_web_orchestrator
 
+    # Keep the user's original wording for intent detection and strict-news
+    # verification. WebOrchestrator compacts only the provider retrieval query.
     raw_query = " ".join(str(query or "").split()).strip()
-    cleaned = _normalise_lookup_query(raw_query) or raw_query
+    cleaned = raw_query
     if not cleaned:
         raise WebSearchError("WEB_SEARCH_QUERY_REQUIRED")
     if len(cleaned) > MAX_QUERY_CHARS:
