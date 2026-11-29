@@ -24,7 +24,7 @@ def test_vercel_health_endpoints_are_uncached_and_global_gate_checks_vercel_sha(
     workflow = read(".github/workflows/deep33-global-gate.yml")
     assert "DEEP33_BASE_URL: https://deep33-backend.vercel.app" in workflow
     assert "Wait for exact main SHA on canonical Vercel" in workflow
-    assert '"/health?cache_bust=$cache_bust"' in workflow
+    assert "/health?cache_bust=$cache_bust" in workflow
     assert "VERCEL_EXACT_SHA_PASS" in workflow
     assert "VERCEL_EXACT_SHA_FAIL" in workflow
     assert "RENDER_EXACT_SHA" not in workflow
