@@ -2031,6 +2031,17 @@ def _candidate_provider_names(raw: dict[str, Any], default_provider: str) -> lis
     ))
 
 
+def _has_verified_search_provider_quorum(search_result: dict[str, Any]) -> bool:
+    """Read the current, possibly recovered, independent search-index quorum."""
+    verification = search_result.get("verification")
+    verification = verification if isinstance(verification, dict) else {}
+    try:
+        provider_count = int(verification.get("distinct_providers") or 0)
+    except (TypeError, ValueError):
+        provider_count = 0
+    return verification.get("provider_quorum_met") is True and provider_count >= 2
+
+
 def _merge_recovered_provider_provenance(
     search_result: dict[str, Any],
     recovered_candidates: list[dict[str, Any]],
@@ -4170,20 +4181,7 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
         # fewer than three dated publishers on its first pass. That is not final
         # evidence; it is permission to run the independent RSS recovery below.
         # Final success still requires three fresh, extracted publisher articles.
-        search_verification = result.get("verification")
-        search_verification = (
-            search_verification if isinstance(search_verification, dict) else {}
-        )
-        try:
-            reported_search_providers = int(
-                search_verification.get("distinct_providers") or 0
-            )
-        except (TypeError, ValueError):
-            reported_search_providers = 0
-        discovery_provider_quorum = (
-            search_verification.get("provider_quorum_met") is True
-            and reported_search_providers >= 2
-        )
+        discovery_provider_quorum = _has_verified_search_provider_quorum(result)
         search_ok = (
             result.get("ok") is True
             or (strict_news_request and discovery_provider_quorum)
@@ -4385,6 +4383,14 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                     recovered_provider_candidates.append(candidate)
                     candidate_domains.add(domain)
                 _merge_recovered_provider_provenance(result, recovered_provider_candidates)
+                # Recompute after RSS/Google News recovery. The first search wave
+                # may have only one index; recovered independent-index provenance
+                # is authoritative for the final strict-news quorum.
+                discovery_provider_quorum = _has_verified_search_provider_quorum(result)
+                search_ok = (
+                    result.get("ok") is True
+                    or (strict_news_request and discovery_provider_quorum)
+                )
                 recovery_providers = sorted({
                     str(item.get("provider") or "unknown")
                     for item in recent_candidates

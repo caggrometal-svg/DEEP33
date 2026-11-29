@@ -10,6 +10,8 @@ from backend.main import (
     _extractive_web_evidence_fallback,
     _normalize_web_search_query,
     _news_recovery_search_result,
+    _merge_recovered_provider_provenance,
+    _has_verified_search_provider_quorum,
     _rank_recent_news_candidates,
 )
 
@@ -193,6 +195,43 @@ def test_broad_chile_current_events_keep_fresh_publisher_and_google_news_candida
         "latercera.com",
         "biobiochile.cl",
     }
+
+
+def test_recovered_google_news_index_updates_final_provider_quorum() -> None:
+    result = {
+        "ok": False,
+        "providers": ["bing"],
+        "verification": {
+            "distinct_providers": 1,
+            "provider_quorum_met": False,
+        },
+    }
+
+    _merge_recovered_provider_provenance(
+        result,
+        [{"provider": "google_news", "provider_sources": ["google_news"]}],
+    )
+
+    assert _has_verified_search_provider_quorum(result) is True
+    assert result["verification"]["distinct_providers"] == 2
+
+
+def test_publisher_rss_does_not_create_a_second_search_index() -> None:
+    result = {
+        "ok": False,
+        "providers": ["bing"],
+        "verification": {
+            "distinct_providers": 1,
+            "provider_quorum_met": False,
+        },
+    }
+
+    _merge_recovered_provider_provenance(
+        result,
+        [{"provider": "publisher_rss", "provider_sources": ["publisher_rss"]}],
+    )
+
+    assert _has_verified_search_provider_quorum(result) is False
 
 
 def test_news_recovery_requires_independent_indexes_and_three_publishers() -> None:
