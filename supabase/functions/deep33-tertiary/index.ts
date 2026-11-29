@@ -3386,6 +3386,11 @@ function edgeFilterSearchResults(
         if (title.length < 8 || path === "/") return false;
         if (/\/(?:search|shopping|products?|product|store|shop)(?:\/|$)/i.test(path)) return false;
         if (/^\/(?:noticias|news|mundo|world|ultimas-noticias|latest-news)\/?$/.test(path)) return false;
+        const internationalSection = /(?:^|\/)(?:internacional|international|europa|europe|mundo|world)(?:\/|$)/i.test(path);
+        if (
+          internationalSection &&
+          !explicitChileContext.test(title + " " + String(item.snippet || ""))
+        ) return false;
         // Hostname and snippets are insufficient proof. Fetch candidates across domains,
         // then require Chilean context in the extracted page text above.
         return true;
@@ -3673,21 +3678,48 @@ async function publicWebSearchUncached(
     finalResults = filteredResults();
   }
 
-  // Empty or irrelevant initial news results trigger one bounded, parallel recovery.
-  // Do not serialize several full provider timeout windows: this used to leave the
-  // Android client waiting 9-16s before returning a false empty result.
-  if (realtimeNewsPlan && finalResults.length < 1) {
+  // Recover whenever the news quorum is incomplete, not only when the
+  // initial providers return zero items. One fresh but irrelevant publisher must
+  // not suppress the independent-domain recovery wave.
+  const realtimeNewsCoverageIncomplete = () => {
+    const required = edgeCoverageRequirements(plan.original);
+    const domains = new Set(finalResults.map((item) => {
+      const explicit = String(item.source_domain || "").trim().toLowerCase().replace(/^www\./, "");
+      if (explicit) return explicit;
+      try {
+        return new URL(String(item.url || "")).hostname.toLowerCase().replace(/^www\./, "");
+      } catch {
+        return "";
+      }
+    }).filter(Boolean));
+    return finalResults.length < required.results ||
+      domains.size < required.domains ||
+      edgeProvidersForResults(finalResults).length < required.providers;
+  };
+  if (realtimeNewsPlan && realtimeNewsCoverageIncomplete()) {
     const locality = edgeExtractLocality(plan.original);
+    const chilePoliticalNews = /\bchile\b/i.test(plan.original) &&
+      /\b(?:pol[ií]tica|presidente|elecciones|elecci[oó]n|gobierno|congreso|senado|ministro)\b/i.test(plan.original);
     const rescueQuery = edgeBroadWorldNewsQuery(plan.original)
       ? "noticias internacionales de hoy"
       : locality
-        ? locality + " noticias de hoy"
-        : /\b(?:chile|chileno|chilena)\b/i.test(plan.original)
-          ? "Chile noticias hoy"
-          : normalizeEdgeSearchQuery(plan.original) + " actualidad de hoy";
+        ? locality + " Chile noticias de hoy municipalidad comuna"
+        : chilePoliticalNews
+          ? "Chile política gobierno Congreso noticias hoy"
+          : /\b(?:chile|chileno|chilena)\b/i.test(plan.original)
+            ? "Chile noticias hoy actualidad"
+            : normalizeEdgeSearchQuery(plan.original) + " actualidad de hoy";
+    const politicalRecoveryQueries = chilePoliticalNews
+      ? [
+        "site:biobiochile.cl Chile política gobierno noticias hoy",
+        "site:latercera.com Chile política gobierno noticias hoy",
+        "site:emol.com Chile política gobierno noticias hoy",
+      ]
+      : [];
     const recoveryPlan = [
       { query: plan.queries[0] || plan.original, forceFullSearch: true },
       { query: rescueQuery, forceFullSearch: false },
+      ...politicalRecoveryQueries.map((query) => ({ query, forceFullSearch: false })),
     ].filter((item, index, all) =>
       Boolean(item.query.trim()) &&
       all.findIndex((candidate) => candidate.query.trim().toLowerCase() === item.query.trim().toLowerCase()) === index
