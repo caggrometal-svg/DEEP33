@@ -41,6 +41,7 @@ def test_android_endpoint_contract_is_immutable_with_vercel_primary_and_render_f
     source = read("android/app/build.gradle.kts")
     api_source = read("android/app/src/main/java/cl/caggrometal/deep33/Deep33Api.kt")
     package_workflow = read(".github/workflows/android-package.yml")
+    android_e2e_script = read("android/deep33-real-connectivity-e2e.sh")
     primary = '"https://deep33-backend.vercel.app"'
     secondary = '"https://deep33-backup.onrender.com"'
     tertiary = '"https://deep33-api.onrender.com"'
@@ -60,6 +61,10 @@ def test_android_endpoint_contract_is_immutable_with_vercel_primary_and_render_f
     assert 'BuildConfig.DEEP33_SECONDARY_URL' in api_source
     assert 'BuildConfig.DEEP33_TERTIARY_URL' in api_source
     assert 'x-vercel-protection-bypass' not in api_source
+    assert ': "${DEEP33_PRIMARY_URL:=https://deep33-backend.vercel.app}"' in android_e2e_script
+    assert ': "${DEEP33_SECONDARY_URL:=https://deep33-backup.onrender.com}"' in android_e2e_script
+    assert ': "${DEEP33_TERTIARY_URL:=https://deep33-api.onrender.com}"' in android_e2e_script
+    assert 'VERCEL PRIMARY AND RENDER FAILOVER PREFLIGHT' in android_e2e_script
     assert 'DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app' in package_workflow
     assert 'DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com' in package_workflow
     assert 'DEEP33_TERTIARY_URL: https://deep33-api.onrender.com' in package_workflow
