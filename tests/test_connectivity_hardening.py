@@ -780,3 +780,24 @@ def test_chile_political_news_uses_broader_retrieval_query_without_changing_orig
         "clima actual Santiago Chile"
     ) == "clima actual Santiago Chile"
 
+
+def test_chile_news_scope_rejects_foreign_story_syndicated_by_chilean_publisher() -> None:
+    from backend.main import _is_chile_scoped_news_candidate
+
+    foreign_story = {
+        "title": "La participación electoral roza el 46% en España - BioBioChile",
+        "snippet": "Elecciones generales en España y participación de votantes.",
+        "url": "https://news.google.com/rss/articles/example",
+        "original_url": "https://www.biobiochile.cl/noticias/internacional/europa/2026/11/29/elecciones.shtml",
+        "source_domain": "biobiochile.cl",
+    }
+    domestic_story = {
+        "title": "Presidenta del PDG y voto de Parisi en acusación constitucional - BioBioChile",
+        "snippet": "La diputada participará en la votación del Congreso Nacional.",
+        "url": "https://www.biobiochile.cl/noticias/nacional/chile/2026/11/29/politica.shtml",
+        "source_domain": "biobiochile.cl",
+    }
+
+    assert _is_chile_scoped_news_candidate("política Chile hoy últimas noticias", foreign_story) is False
+    assert _is_chile_scoped_news_candidate("política Chile hoy últimas noticias", domestic_story) is True
+
