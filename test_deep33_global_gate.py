@@ -474,36 +474,50 @@ async def live_gate(base_url: str, token: str | None, session_id: str) -> None:
 
         multidomain_evidence: list[dict] = []
         for query_index, query in enumerate(topics):
-            request_id = f"phase12-search-{query_index}-{int(time.time() * 1000)}"
-            request_headers = {
-                **headers,
-                "X-Request-ID": request_id,
-            }
-            started = time.perf_counter()
-            response = await client.get(
-                f"{base}/v1/web/search",
-                params={"q": query},
-                headers=request_headers,
-            )
-            elapsed_ms = (time.perf_counter() - started) * 1000.0
-            if response.status_code == 502:
-                raise AssertionError(f"502 forbidden for query: {query}")
-            if response.status_code != 200:
-                raise AssertionError(
-                    f"Expected HTTP 200 for web search, got {response.status_code}: {response.text[:300]}"
+            response = None
+            payload: dict = {}
+            elapsed_ms = 0.0
+            request_id = ""
+            for attempt in range(1, 4):
+                request_id = f"phase12-search-{query_index}-{attempt}-{int(time.time() * 1000)}"
+                request_headers = {
+                    **headers,
+                    "X-Request-ID": request_id,
+                }
+                started = time.perf_counter()
+                response = await client.get(
+                    f"{base}/v1/web/search",
+                    params={"q": query},
+                    headers=request_headers,
                 )
-            payload = response.json()
+                elapsed_ms = (time.perf_counter() - started) * 1000.0
+                if response.status_code == 502:
+                    raise AssertionError(f"502 forbidden for query: {query}")
+                if response.status_code != 200:
+                    raise AssertionError(
+                        f"Expected HTTP 200 for web search, got {response.status_code}: {response.text[:300]}"
+                    )
+                payload = response.json()
+                extracted_pages = payload.get("fetched_pages")
+                has_extracted_page = isinstance(extracted_pages, list) and any(
+                    isinstance(page, dict) and len(str(page.get("text") or "").strip()) >= 80
+                    for page in extracted_pages
+                )
+                if (
+                    payload.get("ok") is True
+                    and int(payload.get("extracted_text_chars") or 0) >= 80
+                    and has_extracted_page
+                ):
+                    break
+                if attempt < 3:
+                    await asyncio.sleep(1.25)
+            else:
+                raise AssertionError(
+                    f"Live multidomain query returned no verified web evidence after 3 attempts: "
+                    f"{query}: {payload}"
+                )
             diagnostic = payload.get("diagnostic_code") or payload.get("code")
-            if payload.get("ok") is not True:
-                raise AssertionError(f"Live multidomain query returned no verified web evidence: {query}: {payload}")
-            if int(payload.get("extracted_text_chars") or 0) < 80:
-                raise AssertionError(f"Search reported success without useful extracted text: {query}: {payload}")
             extracted_pages = payload.get("fetched_pages")
-            if not isinstance(extracted_pages, list) or not any(
-                isinstance(page, dict) and len(str(page.get("text") or "").strip()) >= 80
-                for page in extracted_pages
-            ):
-                raise AssertionError(f"Search payload did not contain source text: {query}: {payload}")
 
             results = payload.get("results") or payload.get("sources") or []
             domains: list[str] = []

@@ -47,7 +47,7 @@ def _http_timeout(seconds: float) -> httpx.Timeout:
         # One second was too tight for external-provider connection setup on Render.
         # The provider and global search deadlines still cap total latency.
         connect=min(1.8, bounded),
-        read=min(2.5, bounded),
+        read=min(3.5, bounded),
         write=min(1.5, bounded),
         pool=min(2.0, bounded),
     )
@@ -845,7 +845,7 @@ async def _mwmbl_search(query, timeout_seconds, max_results):
             "User-Agent": "DEEP33-WebSearch/1.0",
             "Accept": "application/json",
         },
-        timeout=_http_timeout(min(float(timeout_seconds), 2.0)),
+        timeout=_http_timeout(min(float(timeout_seconds), 3.5)),
     )
     if response.status_code >= 400:
         raise WebSearchError(f"WEB_SEARCH_MWMBL_HTTP_{response.status_code}")
