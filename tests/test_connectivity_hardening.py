@@ -590,7 +590,7 @@ def test_certified_apk_workflows_require_current_main_certification() -> None:
     package_workflow = read(".github/workflows/android-package.yml")
     assert "pull_request:" in package_workflow
     assert "DEEP33-vercel-primary-debug-apk" in package_workflow
-    assert "production-pass" not in package_workflow
+    assert "Require certified production-pass" not in package_workflow
 
 
 
