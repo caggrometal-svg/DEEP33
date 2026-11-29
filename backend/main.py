@@ -4151,7 +4151,7 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
             result = {"ok": False, "results": [], "sources": [], "errors": ["INVALID_SEARCH_RESULT"]}
 
         raw_sources = _source_from_result(result)
-        strict_news_request = is_strict_news_query(q)
+        strict_news_request = is_strict_news_query(q) or is_realtime_news_query(q)
         # A strict-news search may have a valid two-index discovery quorum but
         # fewer than three dated publishers on its first pass. That is not final
         # evidence; it is permission to run the independent RSS recovery below.
@@ -4291,6 +4291,12 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
         # additional dated publishers. Recover only dated, ranked news candidates and
         # merge them by editorial domain; all normal lexical/staleness filters remain.
         if strict_news_request:
+            if not search_ok:
+                logger.warning(
+                    "web_search_recent_news_recovery_start request_id=%s query=%s",
+                    request_id,
+                    str(q)[:200],
+                )
             candidate_domains = {
                 str(
                     item.get("source_domain")
@@ -4308,6 +4314,12 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                     timeout_seconds=2.5,
                     max_results=24,
                 )
+                if not recent_candidates:
+                    logger.warning(
+                        "web_search_recent_news_recovery_empty request_id=%s query=%s",
+                        request_id,
+                        str(q)[:200],
+                    )
                 recent_candidates = _rank_recent_news_candidates(q, recent_candidates)
                 recovered_provider_candidates: list[dict[str, Any]] = []
                 for raw in recent_candidates:

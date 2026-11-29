@@ -284,6 +284,33 @@ def test_rss_parser_returns_clean_description_text() -> None:
     assert result[0]["snippet"] == "Headline Publisher Name"
     assert "<font" not in result[0]["snippet"]
 
+def test_rss_parser_accepts_dublin_core_publication_dates() -> None:
+    xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+      <channel><item>
+        <title>Chile political news published today</title>
+        <link>https://example.com/news/chile-politics</link>
+        <description>Current report about Chilean politics.</description>
+        <dc:date>2026-11-29T00:05:00Z</dc:date>
+      </item></channel>
+    </rss>"""
+
+    result = asyncio.run(_parse_bing_rss(httpx.Response(200, content=xml), 5))
+
+    assert len(result) == 1
+    assert result[0]["published_at"] == "2026-11-29T00:05:00Z"
+
+
+def test_publisher_rss_feed_list_replaces_non_feed_landing_page() -> None:
+    from tools.web_search import PUBLISHER_NEWS_RSS_FEEDS
+
+    assert ("ex-ante.cl", "https://www.ex-ante.cl/feed/") in PUBLISHER_NEWS_RSS_FEEDS
+    assert not any(
+        domain == "eldesconcierto.cl" and url == "https://eldesconcierto.cl/rss"
+        for domain, url in PUBLISHER_NEWS_RSS_FEEDS
+    )
+
+
 def test_cl0q_response_normalizer_keeps_external_web_results():
     from tools.web_search import _cl0q_result_items
 

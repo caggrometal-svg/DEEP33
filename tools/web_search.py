@@ -976,6 +976,12 @@ async def _parse_bing_rss(response, max_results):
                 or item.findtext("{*}published")
                 or item.findtext("updated")
                 or item.findtext("{*}updated")
+                or item.findtext("date")
+                or item.findtext("{*}date")
+                or item.findtext("created")
+                or item.findtext("{*}created")
+                or item.findtext("issued")
+                or item.findtext("{*}issued")
                 or ""
             ).strip()
             if title and url:
@@ -1065,7 +1071,7 @@ async def _bing_recent_news_search(
 PUBLISHER_NEWS_RSS_FEEDS = (
     ("latercera.com", "https://www.latercera.com/arcio/rss/"),
     ("biobiochile.cl", "https://feeds.feedburner.com/radiobiobio/NNeJ"),
-    ("eldesconcierto.cl", "https://eldesconcierto.cl/rss"),
+    ("ex-ante.cl", "https://www.ex-ante.cl/feed/"),
     ("theclinic.cl", "https://www.theclinic.cl/feed/"),
     ("ciperchile.cl", "https://www.ciperchile.cl/feed/"),
     ("cooperativa.cl", "https://www.cooperativa.cl/noticias/site/tax/port/all/rss____1.xml"),
