@@ -586,7 +586,7 @@ def test_render_ai_and_search_budgets_are_explicit_and_bounded() -> None:
     assert render.count("key: AI_GATEWAY_FALLBACKS_JSON") == 3
     assert render.count('baidu/ernie-5.5-flash-preview:free') == 3
     assert render.count('nvidia/nemotron-3.5-super-vl:free') == 3
-    assert render.count('nvidia/nemotron-3-ultra:free') == 3
+    assert render.count('nvidia/nemotron-3-ultra-550b-a55b:free') == 3
     assert render.count("key: AI_PROVIDER_TIMEOUT_SECONDS") == 3
     assert render.count("key: AI_TIMEOUT_SECONDS") == 3
     assert render.count('value: "45"') == 3
