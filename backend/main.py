@@ -407,7 +407,7 @@ def _publisher_rss_snippet_evidence_pages(
             "extraction_status": "RSS_VERIFIED_EXCERPT",
         }
         minimum_relevance_score = (
-            0.16
+            0.0
             if topic_tokens & {"politica", "política", "politico", "político"} and topic_match
             else 0.28
         )
@@ -2000,8 +2000,8 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
     ranking_query = query if topic_tokens else "Chile noticias hoy"
     if political_query:
         ranking_query = (
-            f"{query} gobierno congreso presidente senado diputados ley reforma "
-            "partido elecciones ministerio presupuesto proyecto legislativo"
+            f"{query} gobierno congreso presidente senador senadora senado diputado diputada diputados ley reforma "
+            "partido elecciones ministerio presupuesto proyecto legislativo oposicion oposición acusacion acusación constitucional"
         )
     ranked = [
         item for item in rank_results(ranking_query, items, realtime=True)
@@ -2020,7 +2020,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             item_host = (parsed_item_url.hostname or "").casefold().removeprefix("www.")
             provider = str(item.get("provider") or "").casefold()
             is_google_news_wrapper = provider == "google_news" or item_host == "news.google.com"
-            is_publisher_rss = provider in {"publisher_rss", "publisher_feed", "publisher_html"}
+            is_publisher_rss = provider in {"publisher_rss", "publisher_feed"}
             item_text = _normalise_lookup_query(
                 " ".join(str(item.get(key) or "") for key in ("title", "snippet", "description"))
             )
@@ -2038,7 +2038,8 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
                 )
             google_news_relevant = is_google_news_wrapper and topic_match
             rss_relevant = is_publisher_rss and relevance >= 0.28 and topic_match
-            if relevance >= 0.45 or google_news_relevant or rss_relevant:
+            publisher_html_relevant = provider == "publisher_html" and topic_match
+            if relevance >= 0.45 or google_news_relevant or rss_relevant or publisher_html_relevant:
                 relevant_ranked.append(item)
         ranked = relevant_ranked
     if "chile" not in str(query or "").casefold():
@@ -2105,8 +2106,9 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
                         "legislativo", "ley",
                     }
                 )
-            rss_relevant = provider in {"publisher_rss", "publisher_feed", "publisher_html"} and retained["relevance_score"] >= 0.28 and topic_match
-            if retained["relevance_score"] < 0.45 and not rss_relevant:
+            rss_relevant = provider in {"publisher_rss", "publisher_feed"} and retained["relevance_score"] >= 0.28 and topic_match
+            publisher_html_relevant = provider == "publisher_html" and topic_match
+            if retained["relevance_score"] < 0.45 and not rss_relevant and not publisher_html_relevant:
                 continue
         ranked.append(retained)
         seen_urls.add(url)
