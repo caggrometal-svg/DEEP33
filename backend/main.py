@@ -4250,6 +4250,22 @@ def _web_search_result_limit(query: str, configured_limit: int) -> int:
     return max(limit, 12) if chile_current_news else limit
 
 
+def _recent_news_recovery_query(query: str) -> str:
+    """Broaden Chile political-news retrieval while preserving original-query ranking."""
+    cleaned = " ".join(str(query or "").split()).strip()
+    lowered = cleaned.casefold()
+    political_intent = any(
+        term in lowered
+        for term in (
+            "política", "politica", "presidente", "gobierno",
+            "congreso", "senado", "ministro", "elecciones",
+        )
+    )
+    if "chile" in lowered and is_strict_news_query(cleaned) and political_intent:
+        return "Chile política gobierno Congreso noticias hoy"
+    return cleaned
+
+
 @app.get("/v1/web/search")
 async def web_search_endpoint(request: Request, q: str) -> dict:
     session_id = session_id_from_request(request)
@@ -4428,7 +4444,7 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                 and _is_recently_published(item, q)
             } - {""}
             try:
-                rescue_query = q
+                rescue_query = _recent_news_recovery_query(q)
                 recent_candidates = await search_recent_news_candidates(
                     rescue_query,
                     timeout_seconds=2.5,
