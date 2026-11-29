@@ -111,7 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 36); do
-            cache_bust="\${GITHUB_RUN_ID}-\${GITHUB_RUN_ATTEMPT}-\${attempt}"
+            cache_bust="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}"
             code="$(curl -sS --connect-timeout 8 --max-time 20 -H "Cache-Control: no-cache" -H "Pragma: no-cache" -o /tmp/vercel-health.json -w "%{http_code}" "$DEEP33_BASE_URL/health?cache_bust=$cache_bust" || true)"
             live_sha="$(jq -r '.git_sha // empty' /tmp/vercel-health.json 2>/dev/null || true)"
             status="$(jq -r '.status // empty' /tmp/vercel-health.json 2>/dev/null || true)"
