@@ -383,8 +383,8 @@ def _publisher_rss_snippet_evidence_pages(
         if topic_tokens & {"politica", "política", "politico", "político"}:
             topic_match = topic_match or bool(
                 item_tokens & {
-                    "gobierno", "congreso", "presidente", "ministro", "elecciones",
-                    "partido", "senado", "diputados", "parlamentario", "reforma",
+                    "gobierno", "congreso", "presidente", "senador", "senadora", "ministro", "ministra", "elecciones",
+                    "partido", "senado", "diputado", "diputada", "diputados", "parlamentario", "reforma",
                     "legislativo", "ley",
                 }
             )
@@ -406,7 +406,12 @@ def _publisher_rss_snippet_evidence_pages(
             "evidence_type": "publisher_rss_excerpt",
             "extraction_status": "RSS_VERIFIED_EXCERPT",
         }
-        if score_result(query, page) < 0.28:
+        minimum_relevance_score = (
+            0.16
+            if topic_tokens & {"politica", "política", "politico", "político"} and topic_match
+            else 0.28
+        )
+        if score_result(query, page) < minimum_relevance_score:
             continue
         if not _is_publishable_realtime_news_source(query, source, page):
             continue
