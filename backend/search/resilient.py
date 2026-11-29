@@ -1506,8 +1506,21 @@ class WebOrchestrator:
         # You.com is a separate live-search index with a keyless free
         # profile capped at 100 queries/day. Try it before the slower, lower-cap
         # Mwmbl fallback whenever the primary wave has not met independent quorum.
+        selected_domains_for_fallback = {
+            str(
+                item.get("source_domain")
+                or (urlparse(str(item.get("url") or "")).hostname or "")
+            ).casefold().rstrip(".").removeprefix("www.")
+            for item in selected
+            if item.get("url") or item.get("source_domain")
+        }
+        selected_domains_for_fallback.discard("")
         youcom_available = (
-            len(relevant_provider_names(outcomes)) < required_provider_count
+            (
+                len(relevant_provider_names(outcomes)) < required_provider_count
+                or len(selected_domains_for_fallback) < required_domain_count
+                or len(selected) < minimum_coverage
+            )
             and "youcom" in self.fallback_providers
             and "youcom" in self.circuits
             and not any(outcome.provider == "youcom" for outcome in outcomes)
