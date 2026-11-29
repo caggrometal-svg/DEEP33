@@ -28,8 +28,8 @@ echo "=== EMULATOR DNS ==="
 adb shell getprop net.dns1 || true
 adb shell getprop net.dns2 || true
 
-echo "=== RENDER ENDPOINT PREFLIGHT ==="
-: "${DEEP33_PRIMARY_URL:=https://deep33-backend.onrender.com}"
+echo "=== VERCEL PRIMARY AND RENDER FAILOVER PREFLIGHT ==="
+: "${DEEP33_PRIMARY_URL:=https://deep33-backend.vercel.app}"
 : "${DEEP33_SECONDARY_URL:=https://deep33-backup.onrender.com}"
 : "${DEEP33_TERTIARY_URL:=https://deep33-api.onrender.com}"
 # The .invalid E2E host is deliberately not resolved; it forces Android failover.
