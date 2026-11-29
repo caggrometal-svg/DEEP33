@@ -8,14 +8,14 @@ class Deep33FailoverRoutingTest {
     @Test
     fun primaryEndpointIsConfigured() {
         assertEquals(
-            "https://deep33-backend.onrender.com",
+            "https://deep33-backend.vercel.app",
             BuildConfig.DEEP33_PRIMARY_URL
         )
         assertTrue(BuildConfig.DEEP33_PRIMARY_URL.isNotBlank())
     }
 
     @Test
-    fun secondaryEndpointUsesCanonicalDeep33TertiaryRoute() {
+    fun secondaryEndpointUsesIndependentRenderBackup() {
         assertEquals(
             "https://deep33-backup.onrender.com",
             BuildConfig.DEEP33_SECONDARY_URL
@@ -24,7 +24,7 @@ class Deep33FailoverRoutingTest {
     }
 
     @Test
-    fun tertiaryEndpointUsesCanonicalRenderApiFallback() {
+    fun tertiaryEndpointUsesIndependentRenderApiFallback() {
         assertEquals(
             "https://deep33-api.onrender.com",
             BuildConfig.DEEP33_TERTIARY_URL.trim()
