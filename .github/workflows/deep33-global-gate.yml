@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 20
     env:
       PYTHONUNBUFFERED: "1"
-      DEEP33_BASE_URL: https://deep33-backend.onrender.com
+      DEEP33_BASE_URL: https://deep33-backend.vercel.app
       DEEP33_TEST_AUTH_TOKEN: ""
       DEEP33_TEST_SESSION_ID: deep33-global-gate
       SUPABASE_URL: https://opocgzydeknuchtrqzfa.supabase.co
@@ -59,7 +59,7 @@ jobs:
 
       - name: Enable canonical live production target
         if: env.DEEP33_REQUIRE_LIVE_GATE == 'true' && env.DEEP33_BASE_URL == ''
-        run: echo "DEEP33_BASE_URL=https://deep33-backend.onrender.com" >> "$GITHUB_ENV"
+        run: echo "DEEP33_BASE_URL=https://deep33-backend.vercel.app" >> "$GITHUB_ENV"
 
       - name: Prepare authenticated live production session
         if: env.DEEP33_REQUIRE_LIVE_GATE == 'true' && env.DEEP33_TEST_AUTH_TOKEN == ''
