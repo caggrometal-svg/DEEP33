@@ -755,3 +755,14 @@ def test_strict_news_ranking_uses_original_query_after_provider_compaction() -> 
     assert "ranking_query = cleaned if strict_news_request else provider_query" in source
     assert "rank_results(ranking_query" in source
 
+
+def test_youcom_domain_quorum_fallback_is_limited_to_strict_news() -> None:
+    source = read("backend/search/resilient.py")
+    fallback = source.split("youcom_available = (", 1)[1].split(
+        "if youcom_available:", 1
+    )[0]
+
+    assert "strict_news_request" in fallback
+    assert "len(selected_domains_for_fallback) < required_domain_count" in fallback
+    assert "len(selected) < minimum_coverage" in fallback
+
