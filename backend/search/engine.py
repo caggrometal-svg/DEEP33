@@ -987,7 +987,21 @@ def rank_results(
             effective_anchor_tokens -= {"official", "officially", "mission", "fact", "sheet"}
         evidence_tokens = _token_set(normalized_anchor_evidence)
         anchor_hits = len(effective_anchor_tokens & evidence_tokens)
-        required_anchor_hits = min(2, len(effective_anchor_tokens))
+        # Long natural-language prompts often contain several descriptive anchors,
+        # while search indexes return concise headlines using only the core entity.
+        # Keep the strict two-hit gate for short queries; for 4+ anchors allow one
+        # topical hit, but require it in title/snippet/description (never URL alone).
+        relaxed_anchor_gate = realtime and len(effective_anchor_tokens) >= 4
+        required_anchor_hits = (
+            1 if relaxed_anchor_gate else min(2, len(effective_anchor_tokens))
+        )
+        content_evidence = " ".join(
+            str(item.get(key) or "")
+            for key in ("title", "snippet", "description")
+        )
+        content_anchor_hits = len(
+            effective_anchor_tokens & _token_set(content_evidence)
+        )
         if realtime and anchor_tokens and anchor_hits < required_anchor_hits:
             host = source_host.removeprefix("www.")
             is_requested_authority = bool(
@@ -996,10 +1010,11 @@ def rank_results(
             )
             authority_topic_hits = len(effective_anchor_tokens & evidence_tokens)
             if not (is_requested_authority and authority_topic_hits >= 1):
-                # Country/currentness words alone do not prove relevance to a named locality.
-                # For an explicitly requested authority, one topical anchor is sufficient
-                # only after the candidate host is verified against that authority domain.
-                continue
+                # A concise headline may express the core topic without repeating
+                # every descriptive word in a long prompt. One actual content hit
+                # is sufficient only for long queries; URL/path tokens cannot pass it.
+                if not (relaxed_anchor_gate and content_anchor_hits >= 1):
+                    continue
         topic_evidence = anchor_evidence
         for pattern, replacement in _TOPIC_PHRASE_ALIASES:
             topic_evidence = pattern.sub(replacement, topic_evidence)
