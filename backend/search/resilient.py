@@ -2005,8 +2005,9 @@ class WebOrchestrator:
             and not any(outcome.provider == "mwmbl" for outcome in outcomes)
         ):
             fallback_order.append("mwmbl")
-        # Yahoo is powered by Bing's algorithmic index. Use it only when no
-        # Bing-family result exists; it may improve coverage but cannot add quorum.
+        # Yahoo shares Bing's index, so it cannot add provider quorum. It can
+        # still add a distinct publisher domain when independent provider quorum
+        # is already met but the evidence set remains too narrow.
         yahoo_already_completed = any(outcome.provider == "yahoo" for outcome in outcomes)
         bing_family_has_candidates = any(
             _provider_family(outcome.provider) == "bing"
@@ -2020,11 +2021,18 @@ class WebOrchestrator:
             )
             for outcome in outcomes
         )
+        domain_quorum_missing = len(selected_domains - {""}) < required_domain_count
         if (
             "yahoo" in self.fallback_providers
             and "yahoo" in self.circuits
             and not yahoo_already_completed
-            and not bing_family_has_candidates
+            and (
+                not bing_family_has_candidates
+                or (
+                    len(selected_providers) >= required_provider_count
+                    and domain_quorum_missing
+                )
+            )
         ):
             fallback_order.append("yahoo")
 
@@ -2033,7 +2041,7 @@ class WebOrchestrator:
                 break
             if (
                 len(selected) >= minimum_coverage
-                and len(selected_domains - {""}) >= minimum_coverage
+                and len(selected_domains - {""}) >= required_domain_count
                 and len(selected_providers) >= required_provider_count
             ):
                 break
