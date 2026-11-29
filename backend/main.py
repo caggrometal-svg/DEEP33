@@ -4289,7 +4289,7 @@ def _recent_news_recovery_query(query: str) -> str:
         )
     )
     if "chile" in lowered and is_strict_news_query(cleaned) and political_intent:
-        return "Chile política gobierno Congreso noticias hoy"
+        return "Chile noticias hoy"
     return cleaned
 
 
