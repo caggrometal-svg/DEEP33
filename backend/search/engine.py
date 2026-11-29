@@ -861,6 +861,17 @@ def rank_results(
             story_snippet = str(item.get("snippet") or "").strip()
             path_segments = [part for part in parsed_url.path.split("/") if part.strip()]
             story_text = f"{story_title} {story_snippet}"
+            international_section = any(
+                segment.casefold() in {
+                    "internacional", "international", "europa", "europe",
+                    "mundo", "world",
+                }
+                for segment in path_segments
+            )
+            if international_section and "chile" not in _token_set(story_text):
+                # A Chilean publisher can syndicate foreign political coverage.
+                # Its .cl domain is not proof that the story is about Chile.
+                continue
             political_story_signal = re.search(
                 r"\b(?:pol[ií]tic\w*|gobiern\w*|president\w*|elecci\w*|"
                 r"congreso|congress|senad\w*|ministro\w*|parlament\w*|"

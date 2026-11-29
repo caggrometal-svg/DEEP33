@@ -720,3 +720,15 @@ def test_backend_connectivity_audit_requires_real_page_extraction() -> None:
     assert 'search.get("ok") is True' in audit
     assert 'and bool(extracted_pages)' in audit
     assert '"status": "PASS" if extracted_pages else "FAIL"' in audit
+
+
+def test_realtime_locality_query_preserves_multiword_place_names() -> None:
+    from backend.search.resilient import WebOrchestrator
+
+    query = "situación actual de la comuna de Las Condes en Chile"
+    provider_query = WebOrchestrator._provider_query(query)
+
+    assert "Las Condes" in provider_query
+    assert "Chile" in provider_query
+    assert provider_query.casefold() != "condes chile latest"
+

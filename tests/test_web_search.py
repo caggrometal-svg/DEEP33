@@ -2278,3 +2278,18 @@ def test_recent_news_recovery_includes_enabled_mojeek_as_independent_undated_sou
     )
 
     assert any(item.get("provider") == "mojeek" for item in results)
+
+
+def test_chile_political_realtime_search_rejects_foreign_section_story() -> None:
+    from backend.search.engine import rank_results
+
+    query = "política Chile hoy últimas noticias"
+    foreign_story = {
+        "title": "La participación electoral roza el 46% en España",
+        "url": "https://www.biobiochile.cl/noticias/internacional/europa/2026/11/29/elecciones.shtml",
+        "snippet": "Elecciones generales en España y participación de votantes.",
+        "source_domain": "biobiochile.cl",
+    }
+
+    assert rank_results(query, [foreign_story], realtime=True) == []
+
