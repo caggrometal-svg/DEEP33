@@ -156,6 +156,26 @@ def test_news_search_query_drops_answer_instructions_before_provider_search() ->
 
 
 
+def test_accented_chile_politics_query_keeps_fresh_local_rss_evidence() -> None:
+    published_at = datetime.now(timezone.utc).isoformat()
+    candidate = {
+        "title": "Gobierno presenta proyecto de ley de sala cuna universal",
+        "url": "https://www.ex-ante.cl/nacional/proyecto-ley-sala-cuna-universal/",
+        "source_domain": "ex-ante.cl",
+        "provider": "publisher_rss",
+        "snippet": "La iniciativa será revisada por el Congreso y contempla un subsidio para las familias.",
+        "published_at": published_at,
+    }
+
+    ranked = _rank_recent_news_candidates(
+        "política Chile hoy últimas noticias",
+        [candidate],
+    )
+
+    assert len(ranked) == 1
+    assert ranked[0]["source_domain"] == "ex-ante.cl"
+
+
 def test_broad_chile_news_accepts_recent_trusted_local_section() -> None:
     published_at = datetime.now(timezone.utc).isoformat()
     source = {
@@ -174,6 +194,29 @@ def test_broad_chile_news_accepts_recent_trusted_local_section() -> None:
 
     assert _is_publishable_realtime_news_source(
         "principales acontecimientos actuales en Chile hoy",
+        source,
+        fetched_page,
+    ) is True
+
+
+def test_political_chile_news_accepts_recent_local_legislative_article() -> None:
+    published_at = datetime.now(timezone.utc).isoformat()
+    source = {
+        "provider": "publisher_rss",
+        "source_domain": "ex-ante.cl",
+        "published_at": published_at,
+        "title": "Gobierno presenta proyecto de ley de sala cuna universal",
+        "url": "https://www.ex-ante.cl/nacional/proyecto-ley-sala-cuna-universal/",
+    }
+    fetched_page = {
+        "final_url": source["url"],
+        "published_at": published_at,
+        "title": source["title"],
+        "text": "La iniciativa del Gobierno será revisada por el Congreso. El proyecto de ley contempla un subsidio para las familias. " * 5,
+    }
+
+    assert _is_publishable_realtime_news_source(
+        "política Chile hoy últimas noticias",
         source,
         fetched_page,
     ) is True

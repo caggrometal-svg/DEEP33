@@ -183,6 +183,49 @@ def _is_publishable_realtime_news_source(
             "de", "del", "en", "el", "la",
         }
     }
+    political_news_query = bool(
+        query_tokens & {"politica", "politico", "politicos", "politicas"}
+    )
+    if political_news_query:
+        source_domain = str(source.get("source_domain") or page_host).casefold().removeprefix("www.")
+        trusted_chile_publishers = {
+            "latercera.com", "biobiochile.cl", "ex-ante.cl", "theclinic.cl",
+            "ciperchile.cl", "cooperativa.cl", "df.cl", "publimetro.cl",
+        }
+        page_path_parts = {part for part in path.split("/") if part}
+        political_sections = {
+            "nacional", "politica", "pais", "gobierno", "congreso",
+            "actualidad", "regiones", "economia", "seguridad", "sociedad",
+            "educacion", "salud",
+        }
+        political_markers = {
+            "gobierno", "congreso", "presidente", "senado", "diputados",
+            "ministerio", "ministro", "ministra", "elecciones", "partido",
+            "reforma", "ley", "leyes", "legislativo", "parlamentario",
+            "parlamentaria", "proyecto", "subsidio", "presupuesto",
+            "comision", "camara", "acusacion", "constitucional", "municipal",
+            "alcalde", "concejo", "bancada", "votacion", "oficialismo",
+            "oposicion", "sala", "cuna",
+        }
+        political_context = _normalise_lookup_query(" ".join((title, page_text)))
+        headline_context = _normalise_lookup_query(" ".join((title, snippet)))
+        has_chile_context = any(
+            marker in headline_context
+            for marker in ("chile", "chileno", "chilena", "santiago", "valparaiso", "concepcion")
+        )
+        has_political_context = any(marker in political_context for marker in political_markers)
+        same_publisher = page_host == source_domain or page_host.endswith("." + source_domain)
+        if (
+            source_domain in trusted_chile_publishers
+            and same_publisher
+            and has_political_context
+            and (
+                bool(page_path_parts.intersection(political_sections))
+                or has_chile_context
+            )
+        ):
+            return True
+
     broad_chile_news = (
         "chile" in str(query or "").casefold()
         and not query_tokens
@@ -217,11 +260,30 @@ def _is_publishable_realtime_news_source(
             "publimetro.cl",
         }
         page_path_parts = {part for part in path.split("/") if part}
-        local_news_sections = {
-            "nacional", "politica", "política", "pais", "país", "gobierno",
-            "congreso", "economia", "economía", "negocios", "deportes",
-            "futbol", "fútbol", "sociedad", "seguridad", "educacion",
-            "educación", "salud", "regiones", "df-mas", "chile", "actualidad",
+        normalized_query_tokens = set(
+            re.findall(r"[a-z0-9]+", _normalise_lookup_query(str(q or "")))
+        )
+        is_political_news_query = bool(
+            normalized_query_tokens & {"politica", "politico", "politicos", "politicas"}
+        )
+        political_news_sections = {
+            "nacional", "politica", "pais", "gobierno", "congreso",
+            "actualidad", "regiones", "economia", "seguridad", "sociedad",
+            "educacion", "salud",
+        }
+        broad_news_sections = {
+            *political_news_sections,
+            "negocios", "deportes", "futbol", "df-mas", "chile",
+        }
+        local_news_sections = (
+            political_news_sections if is_political_news_query else broad_news_sections
+        )
+        political_source_markers = {
+            "gobierno", "congreso", "presidente", "senado", "diputados",
+            "ministerio", "ministro", "ministra", "elecciones", "partido",
+            "reforma", "ley", "legislativo", "parlamentario", "proyecto",
+            "presupuesto", "subsidio", "comision", "camara", "acusacion",
+            "constitucional", "bancada", "oficialismo", "oposicion", "votacion",
         }
         same_publisher = (
             page_host == source_domain
@@ -1938,11 +2000,18 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
         "situacion", "situación", "informacion", "información",
         "de", "del", "en", "el", "la", "las", "los",
     }
+    normalized_query = _normalise_lookup_query(str(query or ""))
     topic_tokens = {
-        token for token in re.findall(r"[a-záéíóúüñ]+", str(query or "").casefold())
+        token for token in re.findall(r"[a-z0-9]+", normalized_query)
         if token not in generic_terms and len(token) >= 3
     }
+    political_query = bool(topic_tokens & {"politica", "politico", "politicos", "politicas"})
     ranking_query = query if topic_tokens else "Chile noticias hoy"
+    if political_query:
+        ranking_query = (
+            f"{query} gobierno congreso presidente senado diputados ley reforma "
+            "partido elecciones ministerio presupuesto proyecto legislativo"
+        )
     ranked = [
         item for item in rank_results(ranking_query, items, realtime=True)
         if _is_chile_scoped_news_candidate(query, item)
@@ -1966,12 +2035,14 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             )
             item_tokens = set(re.findall(r"[a-z0-9]+", item_text))
             topic_match = bool(topic_tokens & item_tokens)
-            if topic_tokens & {"politica", "politico"}:
+            if topic_tokens & {"politica", "politico", "politicos", "politicas"}:
                 topic_match = topic_match or bool(
                     item_tokens & {
                         "gobierno", "congreso", "presidente", "ministro", "elecciones",
-                        "partido", "senado", "diputados", "parlamentario", "reforma",
-                        "legislativo", "ley",
+                        "partido", "senado", "diputados", "parlamentario", "parlamentaria",
+                        "reforma", "legislativo", "ley", "ministra", "comision", "camara",
+                        "presupuesto", "proyecto", "subsidio", "acusacion", "constitucional",
+                        "bancada", "votacion", "oficialismo", "oposicion",
                     }
                 )
             google_news_relevant = is_google_news_wrapper and topic_match
@@ -2028,7 +2099,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
         retained = dict(item)
         if not _is_chile_scoped_news_candidate(query, retained):
             continue
-        retained["relevance_score"] = score_result(query, retained)
+        retained["relevance_score"] = score_result(ranking_query, retained)
         if topic_tokens:
             retained_text = _normalise_lookup_query(
                 " ".join(str(retained.get(key) or "") for key in ("title", "snippet", "description"))
@@ -4550,10 +4621,23 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                     source_path_parts = {
                         part for part in urlparse(source_url).path.split("/") if part
                     }
+                    source_text = _normalise_lookup_query(
+                        " ".join(
+                            str(item.get(key) or "")
+                            for key in ("title", "snippet", "description")
+                        )
+                    )
+                    has_local_political_context = (
+                        "chile" in source_text
+                        and any(marker in source_text for marker in political_source_markers)
+                    )
                     if (
                         not editorial_domain
                         or editorial_domain in selected_publisher_domains
-                        or not source_path_parts.intersection(local_news_sections)
+                        or (
+                            not source_path_parts.intersection(local_news_sections)
+                            and not (is_political_news_query and has_local_political_context)
+                        )
                     ):
                         continue
                     selected_publisher_domains.add(editorial_domain)
