@@ -772,7 +772,7 @@ def test_chile_political_news_uses_broader_retrieval_query_without_changing_orig
 
     assert _recent_news_recovery_query(
         "política Chile hoy últimas noticias"
-    ) == "Chile política gobierno Congreso noticias hoy"
+    ) == "Chile noticias hoy"
     assert _recent_news_recovery_query(
         "presidente actual de Chile"
     ) == "presidente actual de Chile"
