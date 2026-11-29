@@ -5,7 +5,7 @@ Comparison base: `main` at `aa8b18636c4eb9a94bb96dacdb12ba04c5e26b31`
 
 ## Scope and completion boundary
 
-All 248 branch refs returned by GitHub's paginated branches API were enumerated. Each ref was compared to `main` using GitHub's compare endpoint. The recovery checkpoint is the same SHA as `main`; it is therefore classified as a protected recovery pointer rather than a feature branch. The maintenance branch is six commits ahead and contains only this documentation series.
+All 248 branch refs returned by GitHub's paginated branches API were enumerated. Each ref was compared to `main` using GitHub's compare endpoint. The recovery checkpoint is the same SHA as `main`; it is therefore classified as a protected recovery pointer rather than a feature branch. The maintenance branch is ahead of main and contains only this documentation series; its exact ahead count changes with each manifest update.
 
 The compare result is the decisive integration test:
 - `ahead_by = 0`: all commits on that ref are already reachable from `main`.
