@@ -44,9 +44,9 @@ _SEARCH_HTTP_SEMAPHORES_LOCK = Lock()
 def _http_timeout(seconds: float) -> httpx.Timeout:
     bounded = max(0.5, min(3.5, float(seconds)))
     return httpx.Timeout(
-        # One second was too tight for external-provider connection setup on Render.
-        # The provider and global search deadlines still cap total latency.
-        connect=min(1.8, bounded),
+        # Render's outbound TLS handshakes can exceed 1.8s under cold starts.
+        # Provider and global search deadlines still cap total latency.
+        connect=min(2.5, bounded),
         read=min(3.5, bounded),
         write=min(1.5, bounded),
         pool=min(4.0, bounded),
