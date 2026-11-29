@@ -1950,30 +1950,57 @@ def _tool_calls_from_message(message):
 def _is_chile_scoped_news_candidate(query: str, item: dict) -> bool:
     if "chile" not in str(query or "").casefold():
         return True
-    parsed = urlparse(str(item.get("url") or ""))
-    host = (parsed.hostname or "").casefold().removeprefix("www.")
+    candidate_urls = [
+        str(item.get(key) or "").strip()
+        for key in ("url", "original_url", "resolved_url")
+        if str(item.get(key) or "").strip()
+    ]
+    parsed_urls = [urlparse(value) for value in candidate_urls]
+    host = next(
+        (
+            (parsed.hostname or "").casefold().removeprefix("www.")
+            for parsed in parsed_urls
+            if parsed.hostname
+        ),
+        "",
+    )
     path_parts = {
         part.casefold()
+        for parsed in parsed_urls
         for part in parsed.path.split("/")
         if part
     }
-    if path_parts & {"mundo", "internacional", "world", "international"}:
-        return False
-    source_domain = str(item.get("source_domain") or host).casefold().removeprefix("www.")
     title_snippet = " ".join(
         str(item.get(key) or "")
         for key in ("title", "snippet", "description")
-    ).casefold()
-    country_markers = (
-        "chile", "chileno", "chilena", "chilenos", "chilenas",
+    )
+    explicit_country_context = bool(
+        re.search(
+            r"\b(?:chile|chileno|chilena|chilenos|chilenas)\b",
+            title_snippet,
+            re.IGNORECASE,
+        )
+    )
+    international_section = bool(
+        path_parts & {"mundo", "internacional", "world", "international", "europa", "europe"}
+    )
+    # A .cl publisher can syndicate foreign stories. Brand names such as
+    # "BioBioChile" are not country evidence; international sections need an
+    # explicit Chile reference in the actual headline/snippet.
+    if international_section and not explicit_country_context:
+        return False
+    source_domain = str(item.get("source_domain") or host).casefold().removeprefix("www.")
+    other_country_markers = (
         "la moneda", "congreso nacional", "gobierno de chile",
         "presidente de chile",
     )
-    if any(marker in title_snippet for marker in country_markers):
+    if explicit_country_context or any(
+        marker in title_snippet.casefold() for marker in other_country_markers
+    ):
         return True
     if source_domain.endswith(".cl") or source_domain == "latercera.com":
         return True
-    if path_parts & {"nacional", "pais", "congreso", "gobierno"}:
+    if path_parts & {"nacional", "pais", "congreso", "gobierno", "chile"}:
         return True
     return host.endswith(".cl") and "politica" in path_parts
 
