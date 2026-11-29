@@ -729,29 +729,39 @@ def test_realtime_product_search_targets_current_manufacturer_specifications():
 
 def test_realtime_search_uses_multiple_providers(monkeypatch):
     monkeypatch.setenv("WEB_SEARCH_BING_ENABLED", "true")
+    monkeypatch.setenv("WEB_SEARCH_MOJEEK_ENABLED", "false")
+    published_at = datetime.now(timezone.utc).isoformat()
 
     async def fake_tavily(query, api_key, timeout_seconds, max_results):
-        return [{
-            "title": "Live Tavily",
-            "url": "https://tavily.example/live",
-            "snippet": "latest current news about noticias mundiales",
-                "published_at": datetime.now(timezone.utc).isoformat(),
-        }]
+        return [
+            {
+                "title": "Live Tavily BBC",
+                "url": "https://www.bbc.com/news/world-test",
+                "snippet": "latest current news about noticias mundiales",
+                "published_at": published_at,
+            },
+            {
+                "title": "Live Tavily Reuters",
+                "url": "https://www.reuters.com/world/test-live",
+                "snippet": "latest current news about noticias mundiales",
+                "published_at": published_at,
+            },
+        ]
 
     async def fake_bing(query, timeout_seconds, max_results):
         return [{
-            "title": "Live Bing",
-            "url": "https://bing.example/live",
+            "title": "Live Bing AP",
+            "url": "https://apnews.com/article/test-live",
             "snippet": "latest current news about noticias mundiales",
-                "published_at": datetime.now(timezone.utc).isoformat(),
+            "published_at": published_at,
         }]
 
     async def fake_ddg(query, timeout_seconds, max_results):
         return [{
-            "title": "Live DDG",
-            "url": "https://ddg.example/live",
+            "title": "Live DDG Guardian",
+            "url": "https://www.theguardian.com/world/test-live",
             "snippet": "latest current news about noticias mundiales",
-                "published_at": datetime.now(timezone.utc).isoformat(),
+            "published_at": published_at,
         }]
 
     monkeypatch.setattr("tools.web_search._tavily_search", fake_tavily)
@@ -768,13 +778,13 @@ def test_realtime_search_uses_multiple_providers(monkeypatch):
         )
     )
 
-    assert result["ok"] is True
+    assert result["ok"] is True, result
     assert result["realtime"] is True
     assert result["depth"] == "realtime"
     assert len(result["queries"]) == 3
     assert {"bing", "tavily"} <= set(result["providers"])
+    assert result["verification"]["distinct_domains"] >= 3
     assert result["verification"]["distinct_providers"] >= 2
-
 
 def test_realtime_search_does_not_wait_for_a_dead_secondary_provider(monkeypatch):
     import backend.search.engine as module

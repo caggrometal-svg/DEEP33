@@ -683,7 +683,7 @@ def test_live_production_gate_zero_5xx_multidomain_and_android_sse():
                     await _live_fetch(client, base_url, token, str(first["url"]))
 
             assert len(domains) >= 3
-            # Free Render providers plus verified page extraction need a wider
+            # Live Vercel providers plus verified page extraction need a wider
             # end-to-end ceiling; streaming TTFT remains independently capped below.
             assert max(latencies) < 15.0
 

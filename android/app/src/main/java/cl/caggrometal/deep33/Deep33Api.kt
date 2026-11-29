@@ -76,7 +76,7 @@ object Deep33Api {
         !authorizationToken(forceRefresh = true).isNullOrBlank()
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val STREAM_CONNECT_TIMEOUT_MS = 4_000
-    // Render may spend up to 45 seconds across provider failover before its first token.
+    // The backend may spend up to 45 seconds across provider failover before its first token.
     // Keep the client budget above that backend budget instead of aborting a valid inference.
     private const val STREAM_FIRST_TEXT_TIMEOUT_MS = 60_000L
     // SSE heartbeats are liveness signals, not a reason to close the stream. Allow

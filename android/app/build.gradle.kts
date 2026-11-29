@@ -78,9 +78,9 @@ android {
     fun quoteBuildConfig(value: String): String =
         "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-    // Render is the canonical backend cluster: primary, backup, and API.
+    // Vercel is the production primary. Render remains an independent backup/API pair.
     // The endpoint contract is immutable by build environment.
-    val canonicalPrimaryUrl = "https://deep33-backend.onrender.com"
+    val canonicalPrimaryUrl = "https://deep33-backend.vercel.app"
     val canonicalSecondaryUrl = "https://deep33-backup.onrender.com"
     val canonicalTertiaryUrl = "https://deep33-api.onrender.com"
 

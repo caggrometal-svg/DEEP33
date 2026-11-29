@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  DEEP33_PRIMARY_URL: https://deep33-backend.onrender.com
+  DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app
   DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com
   DEEP33_TERTIARY_URL: https://deep33-api.onrender.com
 

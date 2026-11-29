@@ -37,18 +37,22 @@ def test_android_manifest_forbids_cleartext_and_keeps_recovery_service_alive() -
     assert 'android:exported="false"' in source
 
 
-def test_android_endpoint_contract_is_immutable_and_render_only() -> None:
+def test_android_endpoint_contract_is_immutable_with_vercel_primary_and_render_failover() -> None:
     source = read("android/app/build.gradle.kts")
     api_source = read("android/app/src/main/java/cl/caggrometal/deep33/Deep33Api.kt")
-    assert '"https://deep33-backend.onrender.com"' in source
-    assert '"https://deep33-backup.onrender.com"' in source
-    assert '"https://deep33-api.onrender.com"' in source
-    assert "vercel.app" not in source
-    assert 'onrender.com' in source.lower()
+    package_workflow = read(".github/workflows/android-package.yml")
+    android_e2e_script = read("android/deep33-real-connectivity-e2e.sh")
+    primary = '"https://deep33-backend.vercel.app"'
+    secondary = '"https://deep33-backup.onrender.com"'
+    tertiary = '"https://deep33-api.onrender.com"'
+    assert primary in source
+    assert secondary in source
+    assert tertiary in source
+    assert source.index(primary) < source.index(secondary) < source.index(tertiary)
+    assert '"https://deep33-backend.onrender.com"' not in source
     assert 'immutable by build environment' in source
     assert 'rejected overrides' in source
     assert 'canonicalEndpoints.distinct().size == canonicalEndpoints.size' in source
-    assert 'onrender.com' in source.lower()
     assert '/functions/v1/deep33-proxy' not in source
     assert '/functions/v1/deep33-tertiary' not in source
     assert 'railway.app' not in source.lower()
@@ -56,8 +60,21 @@ def test_android_endpoint_contract_is_immutable_and_render_only() -> None:
     assert 'BuildConfig.DEEP33_PRIMARY_URL' in api_source
     assert 'BuildConfig.DEEP33_SECONDARY_URL' in api_source
     assert 'BuildConfig.DEEP33_TERTIARY_URL' in api_source
-    assert 'vercel.app' not in api_source.lower()
     assert 'x-vercel-protection-bypass' not in api_source
+    assert ': "${DEEP33_PRIMARY_URL:=https://deep33-backend.vercel.app}"' in android_e2e_script
+    assert ': "${DEEP33_SECONDARY_URL:=https://deep33-backup.onrender.com}"' in android_e2e_script
+    assert ': "${DEEP33_TERTIARY_URL:=https://deep33-api.onrender.com}"' in android_e2e_script
+    assert 'VERCEL PRIMARY AND RENDER FAILOVER PREFLIGHT' in android_e2e_script
+    assert 'DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app' in package_workflow
+    assert 'DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com' in package_workflow
+    assert 'DEEP33_TERTIARY_URL: https://deep33-api.onrender.com' in package_workflow
+    assert 'Verify DEEP33 Vercel backend' in package_workflow
+    assert 'DEEP33_VERCEL_GATE_PASS' in package_workflow
+    assert 'android/**' in package_workflow
+    assert 'pull_request:' in package_workflow
+    assert 'push:' in package_workflow
+    assert 'DEEP33-vercel-primary-debug-apk' in package_workflow
+    assert 'Require certified production-pass' not in package_workflow
 
 
 def test_backend_provider_and_memory_clients_are_redirect_strict() -> None:
@@ -101,24 +118,29 @@ def test_edge_upstream_is_https_only_and_redirect_strict() -> None:
         assert "replit.app" not in source.lower()
 
 
-def test_transport_workflows_keep_canonical_render_endpoint_set() -> None:
-    expected = {
-        "https://deep33-backend.onrender.com",
-        "https://deep33-backup.onrender.com",
-        "https://deep33-api.onrender.com",
-    }
-    full_set_paths = [
+def test_android_transport_workflows_keep_vercel_primary_and_render_failover() -> None:
+    primary = "https://deep33-backend.vercel.app"
+    secondary = "https://deep33-backup.onrender.com"
+    tertiary = "https://deep33-api.onrender.com"
+    android_package_paths = [
         ".github/workflows/android-debug-apk.yml",
         ".github/workflows/android-fast-apk.yml",
         ".github/workflows/android-package.yml",
-        ".github/workflows/ci.yml",
     ]
-    for path in full_set_paths:
+    for path in android_package_paths:
         source = read(path)
         urls = set(re.findall(r'https://[^\s$"]+', source))
-        assert expected.issubset(urls), path
+        assert primary in urls, path
+        assert {secondary, tertiary}.issubset(urls), path
         assert "http://" not in source
         assert "c-33.blitz.cloud" not in source.lower()
+
+    ci_workflow = read(".github/workflows/ci.yml")
+    assert "PRIMARY_URL: https://deep33-backend.vercel.app" in ci_workflow
+    assert ci_workflow.count("DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app") >= 3
+    assert secondary in ci_workflow and tertiary in ci_workflow
+    assert "ANDROID_E2E_VERCEL_PRIMARY=$DEEP33_PRIMARY_URL" in ci_workflow
+    assert "canonical Render cluster" not in ci_workflow
 
     production_e2e = read(".github/workflows/production-e2e.yml")
     assert "https://deep33-backend.onrender.com" in production_e2e
@@ -129,7 +151,6 @@ def test_transport_workflows_keep_canonical_render_endpoint_set() -> None:
     assert "vercel.app" not in production_e2e.lower()
     assert "http://" not in production_e2e
     assert "c-33.blitz.cloud" not in production_e2e.lower()
-
 
 def test_release_gate_dispatches_certified_apk_workflows() -> None:
     source = read(".github/workflows/ci.yml")
@@ -303,8 +324,12 @@ def test_ci_recovery_and_release_gates_report_failures_instead_of_skipping() -> 
     assert "vercel_realtime_search:\n    if: false" in source
     assert "needs.vercel_realtime_search.result" not in release
     android_e2e = source.split("  android_e2e:", 1)[1].split("  recovery_gate:", 1)[0]
-    assert "deep33-backend.onrender.com" in android_e2e
-    assert "vercel" not in android_e2e.lower()
+    assert "DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app" in android_e2e
+    assert "DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com" in android_e2e
+    assert "DEEP33_TERTIARY_URL: https://deep33-api.onrender.com" in android_e2e
+    assert "ANDROID_E2E_VERCEL_PRIMARY=$DEEP33_PRIMARY_URL" in android_e2e
+    assert "vercel" in android_e2e.lower()
+    assert "deep33-backend.onrender.com" not in android_e2e
     for gate in (
         "CHANGE_SCOPE", "BACKEND_UNIT", "REALTIME_SEARCH", 
         "ANDROID_VALIDATION", "PERFORMANCE_GATE", "ANDROID_FEATURE",
@@ -549,14 +574,13 @@ def test_primary_edge_silent_internal_provider_fails_fast_without_empty_success(
     assert "if (emitted) {" in source
     assert "EDGE_AI_RETRY_COUNT = 0;" in source
 
-def test_every_apk_artifact_workflow_requires_the_current_main_certification() -> None:
+def test_certified_apk_workflows_require_current_main_certification() -> None:
     paths = (
         ".github/workflows/android-certified-apk.yml",
         ".github/workflows/android-delivery-apk.yml",
         ".github/workflows/android-current-apk.yml",
         ".github/workflows/android-debug-apk.yml",
         ".github/workflows/android-fast-apk.yml",
-        ".github/workflows/android-package.yml",
     )
     for path in paths:
         source = read(path)
@@ -567,6 +591,12 @@ def test_every_apk_artifact_workflow_requires_the_current_main_certification() -
         # The only APK artifacts distributed as current/certified must come from
         # a successful main release gate, not from a direct push to main.
         assert "branches: [main]" not in source, path
+
+    package_workflow = read(".github/workflows/android-package.yml")
+    assert "pull_request:" in package_workflow
+    assert "DEEP33-vercel-primary-debug-apk" in package_workflow
+    assert "Require certified production-pass" not in package_workflow
+
 
 
 

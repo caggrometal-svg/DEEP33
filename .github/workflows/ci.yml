@@ -15,7 +15,7 @@ on:
   pull_request:
 
 env:
-  PRIMARY_URL: https://deep33-backend.onrender.com
+  PRIMARY_URL: https://deep33-backend.vercel.app
   SECONDARY_URL: https://deep33-backup.onrender.com
   TERTIARY_URL: https://deep33-api.onrender.com
   SUPABASE_URL: https://opocgzydeknuchtrqzfa.supabase.co
@@ -176,7 +176,7 @@ jobs:
     needs: backend_unit
     runs-on: ubuntu-latest
     env:
-      DEEP33_PRIMARY_URL: https://deep33-backend.onrender.com
+      DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app
       DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com
       DEEP33_TERTIARY_URL: https://deep33-api.onrender.com
     steps:
@@ -191,7 +191,7 @@ jobs:
       - name: Android lint and build
         run: cd android && gradle :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest --no-daemon
 
-      - name: Publish Render-validation APK
+      - name: Publish Vercel-primary APK
         if: ${{ success() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -597,7 +597,7 @@ jobs:
     permissions:
       contents: read
     env:
-      DEEP33_PRIMARY_URL: https://deep33-backend.onrender.com
+      DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app
       DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com
       DEEP33_TERTIARY_URL: https://deep33-api.onrender.com
     steps:
@@ -1035,8 +1035,8 @@ jobs:
           echo "PRIMARY_WEB_SEARCH_ENGINE_PASS"
 
   android_e2e:
-    # Mainline Android transport is validated against the canonical Render cluster.
-    # The isolated .invalid first hop verifies that the app falls back to Render primary.
+    # Mainline Android transport uses Vercel as primary and Render as independent failover.
+    # The isolated .invalid first hop verifies that the app falls back to Vercel primary.
     if: ${{ always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && needs.android_validation.result == 'success' && needs.change_scope.result == 'success' }}
     needs: [android_validation, change_scope]
     runs-on: ubuntu-latest
@@ -1044,16 +1044,16 @@ jobs:
     permissions:
       contents: read
     env:
-      DEEP33_PRIMARY_URL: https://deep33-backend.onrender.com
+      DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app
       DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com
       DEEP33_TERTIARY_URL: https://deep33-api.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Verify canonical Render targets and isolated failover probe
+      - name: Verify Vercel primary and independent Render failover targets
         run: |
           set -euo pipefail
-          echo "ANDROID_E2E_RENDER_PRIMARY=$DEEP33_PRIMARY_URL"
+          echo "ANDROID_E2E_VERCEL_PRIMARY=$DEEP33_PRIMARY_URL"
           echo "ANDROID_E2E_RENDER_SECONDARY=$DEEP33_SECONDARY_URL"
           echo "ANDROID_E2E_RENDER_TERTIARY=$DEEP33_TERTIARY_URL"
           echo "ANDROID_E2E_FAILOVER_FIRST_HOP=https://deep33-e2e.invalid"

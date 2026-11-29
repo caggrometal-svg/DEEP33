@@ -225,3 +225,54 @@ jobs:
           done
           test "$fetched" = "1" || { echo "VERCEL_CHILE_WEB_FETCH_FAIL: no readable page carried Chilean context"; exit 1; }
           echo "VERCEL_CHILE_WEB_FETCH_PASS"
+
+      - name: Verify authenticated Android chat stream and synthesis
+        shell: bash
+        run: |
+          set -euo pipefail
+          payload='{"messages":[{"role":"user","content":"Busca en internet: Python asyncio official documentation."}],"personality":"NEUTRO"}'
+          status="$(curl -sS --connect-timeout 5 --max-time 120 -o /tmp/vercel-chat-stream.sse -w "%{http_code}" \
+            -X POST "$VERCEL_BASE_URL/v1/chat/stream" \
+            -H "Authorization: Bearer $DEEP33_VERCEL_GATE_TOKEN" \
+            -H "Content-Type: application/json" \
+            -H "X-DEEP33-Session-Id: $DEEP33_VERCEL_GATE_SESSION_ID" \
+            -H "X-Request-ID: vercel-chat-e2e-$GITHUB_RUN_ID" \
+            --data-binary "$payload" || true)"
+          test "$status" = "200" || { echo "VERCEL_CHAT_STREAM_FAIL http=$status"; head -c 1000 /tmp/vercel-chat-stream.sse 2>/dev/null || true; exit 1; }
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          raw = Path("/tmp/vercel-chat-stream.sse").read_text(errors="replace")
+          if "event: error" in raw:
+              print("VERCEL_CHAT_STREAM_FAIL error_event=true")
+              raise SystemExit(1)
+          chunks = []
+          done = False
+          for block in raw.split("\n\n"):
+              for line in block.splitlines():
+                  if not line.startswith("data:"):
+                      continue
+                  data = line[5:].strip()
+                  if data == "[DONE]":
+                      done = True
+                      continue
+                  try:
+                      event = json.loads(data)
+                  except json.JSONDecodeError:
+                      continue
+                  choices = event.get("choices")
+                  if isinstance(choices, list) and choices:
+                      delta = choices[0].get("delta", {})
+                      value = delta.get("content", "") if isinstance(delta, dict) else ""
+                      if isinstance(value, str) and value:
+                          chunks.append(value)
+          answer = "".join(chunks).strip()
+          if not done or len(answer) < 20:
+              print(f"VERCEL_CHAT_STREAM_FAIL done={done} text_chars={len(answer)}")
+              raise SystemExit(1)
+          if "No pude completar la síntesis" in answer:
+              print("VERCEL_CHAT_STREAM_FAIL extractive_error_fallback=true")
+              raise SystemExit(1)
+          print(f"VERCEL_CHAT_STREAM_PASS text_chars={len(answer)}")
+          PY
