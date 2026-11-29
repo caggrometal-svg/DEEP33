@@ -204,3 +204,11 @@ The following exact comparisons were also inspected and returned ahead commits i
 A compare response with many commits behind does not mean a branch is obsolete. The decisive indicator for integration is `ahead_by=0`; a positive ahead count means the branch still carries commits not reachable from `main`, even when those commits may be stale or incompatible.
 
 No branches were deleted in either evidence pass. The complete 248-ref review remains in progress; the branch cleanup list must not be treated as final until all remaining refs and their external references are checked.
+
+
+## Final branch classification record — 2026-11-29
+
+- The complete 248-ref compare pass and cleanup manifest are recorded in [BRANCH_CLASSIFICATION_2026-11-29.md](BRANCH_CLASSIFICATION_2026-11-29.md).
+- The maintenance branch now contains six documentation commits ahead of main and zero commits behind. Its diff against main consists only of `docs/ENGINEERING_BASELINE_2026-11-29.md` and `docs/BRANCH_CLASSIFICATION_2026-11-29.md`.
+- Current main remains `aa8b18636c4eb9a94bb96dacdb12ba04c5e26b31`; open PR count remains 41.
+- No feature branch was deleted, no PR was merged or closed in this classification pass, and no production service configuration was changed.
