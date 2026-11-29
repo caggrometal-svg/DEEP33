@@ -2293,3 +2293,39 @@ def test_chile_political_realtime_search_rejects_foreign_section_story() -> None
 
     assert rank_results(query, [foreign_story], realtime=True) == []
 
+
+def test_search_web_preserves_original_strict_news_intent_for_orchestrator(monkeypatch):
+    from tools import web_search
+
+    seen = {}
+
+    class FakeOrchestrator:
+        async def search(self, query, *, fresh=False, budget_seconds=None):
+            seen["query"] = query
+            seen["fresh"] = fresh
+            return {
+                "ok": False,
+                "status": "INSUFFICIENT_PROVIDER_QUORUM",
+                "results": [],
+                "sources": [],
+                "providers": [],
+                "providers_attempted": [],
+                "errors": [],
+            }
+
+    monkeypatch.setattr(
+        "backend.search.resilient.get_web_orchestrator",
+        lambda _limit: FakeOrchestrator(),
+    )
+    monkeypatch.setattr(
+        "backend.search.resilient.WebOrchestrator",
+        FakeOrchestrator,
+    )
+
+    query = "política Chile hoy últimas noticias"
+    result = asyncio.run(web_search.search_web(query, fresh=True))
+
+    assert result["ok"] is False
+    assert seen["query"] == query
+    assert seen["fresh"] is True
+
