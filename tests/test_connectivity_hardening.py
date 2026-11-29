@@ -66,6 +66,8 @@ def test_android_endpoint_contract_is_immutable_with_vercel_primary_and_render_f
     assert 'Verify DEEP33 Vercel backend' in package_workflow
     assert 'DEEP33_VERCEL_GATE_PASS' in package_workflow
     assert 'android/**' in package_workflow
+    assert 'pull_request:' in package_workflow
+    assert 'push:' in package_workflow
 
 
 def test_backend_provider_and_memory_clients_are_redirect_strict() -> None:
