@@ -37,18 +37,20 @@ def test_android_manifest_forbids_cleartext_and_keeps_recovery_service_alive() -
     assert 'android:exported="false"' in source
 
 
-def test_android_endpoint_contract_is_immutable_and_render_only() -> None:
+def test_android_endpoint_contract_is_immutable_with_vercel_primary_and_render_failover() -> None:
     source = read("android/app/build.gradle.kts")
     api_source = read("android/app/src/main/java/cl/caggrometal/deep33/Deep33Api.kt")
-    assert '"https://deep33-backend.onrender.com"' in source
-    assert '"https://deep33-backup.onrender.com"' in source
-    assert '"https://deep33-api.onrender.com"' in source
-    assert "vercel.app" not in source
-    assert 'onrender.com' in source.lower()
+    primary = '"https://deep33-backend.vercel.app"'
+    secondary = '"https://deep33-backup.onrender.com"'
+    tertiary = '"https://deep33-api.onrender.com"'
+    assert primary in source
+    assert secondary in source
+    assert tertiary in source
+    assert source.index(primary) < source.index(secondary) < source.index(tertiary)
+    assert '"https://deep33-backend.onrender.com"' not in source
     assert 'immutable by build environment' in source
     assert 'rejected overrides' in source
     assert 'canonicalEndpoints.distinct().size == canonicalEndpoints.size' in source
-    assert 'onrender.com' in source.lower()
     assert '/functions/v1/deep33-proxy' not in source
     assert '/functions/v1/deep33-tertiary' not in source
     assert 'railway.app' not in source.lower()
@@ -56,7 +58,6 @@ def test_android_endpoint_contract_is_immutable_and_render_only() -> None:
     assert 'BuildConfig.DEEP33_PRIMARY_URL' in api_source
     assert 'BuildConfig.DEEP33_SECONDARY_URL' in api_source
     assert 'BuildConfig.DEEP33_TERTIARY_URL' in api_source
-    assert 'vercel.app' not in api_source.lower()
     assert 'x-vercel-protection-bypass' not in api_source
 
 
