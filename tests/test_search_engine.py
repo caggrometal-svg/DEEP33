@@ -1103,6 +1103,29 @@ def test_standard_orchestrator_does_not_wait_for_slow_second_provider_after_thre
 
     asyncio.run(scenario())
 
+def test_realtime_long_query_keeps_relevant_candidate_with_one_content_anchor():
+    query = "actualización reciente del programa Artemis exploración lunar NASA"
+    ranked = rank_results(
+        query,
+        [
+            {
+                "title": "Artemis update",
+                "url": "https://space.example/news/artemis-update",
+                "snippet": "Mission timeline and milestones.",
+            },
+            {
+                "title": "Mars rover discovers new rock",
+                "url": "https://space.example/news/mars-rover",
+                "snippet": "New findings from the Mars surface.",
+            },
+        ],
+        realtime=True,
+    )
+
+    assert any("artemis-update" in item["url"] for item in ranked)
+    assert all("mars-rover" not in item["url"] for item in ranked)
+
+
 def test_realtime_search_respects_explicit_nasa_authority_with_one_topic_anchor():
     results = [
         {

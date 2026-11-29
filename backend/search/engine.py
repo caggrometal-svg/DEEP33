@@ -967,10 +967,10 @@ def rank_results(
         query_folded_for_authority = str(query or "").casefold()
         requested_authority = None
         source_reference_tokens: set[str] = set()
-        if re.search(r"\\bnasa\\b|national aeronautics and space administration", query_folded_for_authority):
+        if re.search(r"\bnasa\b|national aeronautics and space administration", query_folded_for_authority):
             requested_authority = "nasa.gov"
             source_reference_tokens.add("nasa")
-        elif "world health organization" in query_folded_for_authority or re.search(r"\\bwho\\b", query_folded_for_authority):
+        elif "world health organization" in query_folded_for_authority or re.search(r"\bwho\b", query_folded_for_authority):
             requested_authority = "who.int"
             source_reference_tokens.add("who")
 
@@ -987,19 +987,41 @@ def rank_results(
             effective_anchor_tokens -= {"official", "officially", "mission", "fact", "sheet"}
         evidence_tokens = _token_set(normalized_anchor_evidence)
         anchor_hits = len(effective_anchor_tokens & evidence_tokens)
-        required_anchor_hits = min(2, len(effective_anchor_tokens))
-        if realtime and anchor_tokens and anchor_hits < required_anchor_hits:
+        # Long natural-language prompts often contain several descriptive anchors,
+        # while search indexes return concise headlines using only the core entity.
+        # Keep the strict two-hit gate for short queries; for 4+ anchors allow one
+        # topical hit, but require it in title/snippet/description (never URL alone).
+        relaxed_anchor_gate = realtime and len(effective_anchor_tokens) >= 4
+        required_anchor_hits = (
+            1 if relaxed_anchor_gate else min(2, len(effective_anchor_tokens))
+        )
+        content_evidence = " ".join(
+            str(item.get(key) or "")
+            for key in ("title", "snippet", "description")
+        )
+        content_anchor_hits = len(
+            effective_anchor_tokens & _token_set(content_evidence)
+        )
+        if realtime and anchor_tokens:
             host = source_host.removeprefix("www.")
             is_requested_authority = bool(
                 requested_authority
                 and (host == requested_authority or host.endswith("." + requested_authority))
             )
             authority_topic_hits = len(effective_anchor_tokens & evidence_tokens)
-            if not (is_requested_authority and authority_topic_hits >= 1):
-                # Country/currentness words alone do not prove relevance to a named locality.
-                # For an explicitly requested authority, one topical anchor is sufficient
-                # only after the candidate host is verified against that authority domain.
-                continue
+            if relaxed_anchor_gate:
+                # Long-query relaxation must be grounded in visible result content;
+                # a matching URL slug or host alone is not enough.
+                if content_anchor_hits < 1 and not (
+                    is_requested_authority and authority_topic_hits >= 1
+                ):
+                    continue
+            elif anchor_hits < required_anchor_hits:
+                if not (is_requested_authority and authority_topic_hits >= 1):
+                    # Country/currentness words alone do not prove relevance to a named locality.
+                    # For an explicitly requested authority, one topical anchor is sufficient
+                    # only after the candidate host is verified against that authority domain.
+                    continue
         topic_evidence = anchor_evidence
         for pattern, replacement in _TOPIC_PHRASE_ALIASES:
             topic_evidence = pattern.sub(replacement, topic_evidence)
