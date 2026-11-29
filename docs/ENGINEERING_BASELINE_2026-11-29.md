@@ -83,3 +83,17 @@ This baseline does not claim that production is fully operational, that all 248 
 - Verified the maintenance branch contains exactly one documentation commit on top of `main`; no application or production configuration files were changed.
 - Verified `checkpoint/baseline-2026-11-29` is identical to the inspected `main` baseline commit.
 - Closed PR #193 after recording that it is an exact duplicate of PR #194 at the same head SHA and with the same diff. PR #194 remains open as the single review thread. The branch and commit were not deleted.
+
+## Additional Git ref inventory
+
+A direct paginated GitHub branches API read confirmed 248 refs and returned `protected: false` for every branch object. The repository rulesets endpoint returned an empty list. The dedicated branch-protection endpoint returned HTTP 403 for the connected integration, so the detailed protection configuration could not be read; do not infer additional settings beyond the returned branch metadata and empty rulesets list.
+
+Duplicate branch-head groups found by identical commit SHA:
+
+- `fix/production-realtime-gates-251026` and `fix/realtime-news-article-final-url-271026` — `8b5b11b94e12276bd2e7e6e8cdf784974d704a46`.
+- `fix/realtime-search-freshness-20261025` and `fix/vercel-temporal-search-no-cache-251026` — `c162d0010bf9865994c0a1bf562436fbfcf132be`.
+- `fix/realtime-web-evidence-271026` and `integration/phase1-evidence-latest-20261105` — `9452a8245fea1bfb1a288d90c3e75090b9dcbfb6`.
+- `fix/render-ai-synthesis-final-261126` and `fix/render-sse-timeout-recovery-281126` — `f56dc36766fb9b99d24589175a3c5d9861f98ab1`.
+- `fix/universal-web-routing-271026`, `integration/phase1-universal-news-20261105`, and `integration/phase1-universal-web-20261105` — `5cad53dc1e2a1b0e434d4a9c8ff705a92d7559fa`.
+
+Identical head SHAs prove that those refs currently point to the same commit; they do not by themselves prove that deleting every ref is safe. Keep the branch referenced by the retained PR or task and remove aliases only after confirming no deployment, workflow, or external integration depends on them.
