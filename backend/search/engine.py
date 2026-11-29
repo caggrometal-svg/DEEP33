@@ -967,10 +967,10 @@ def rank_results(
         query_folded_for_authority = str(query or "").casefold()
         requested_authority = None
         source_reference_tokens: set[str] = set()
-        if re.search(r"\\bnasa\\b|national aeronautics and space administration", query_folded_for_authority):
+        if re.search(r"\bnasa\b|national aeronautics and space administration", query_folded_for_authority):
             requested_authority = "nasa.gov"
             source_reference_tokens.add("nasa")
-        elif "world health organization" in query_folded_for_authority or re.search(r"\\bwho\\b", query_folded_for_authority):
+        elif "world health organization" in query_folded_for_authority or re.search(r"\bwho\b", query_folded_for_authority):
             requested_authority = "who.int"
             source_reference_tokens.add("who")
 
