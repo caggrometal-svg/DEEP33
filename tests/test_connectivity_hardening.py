@@ -766,3 +766,17 @@ def test_youcom_domain_quorum_fallback_is_limited_to_strict_news() -> None:
     assert "len(selected_domains_for_fallback) < required_domain_count" in fallback
     assert "len(selected) < minimum_coverage" in fallback
 
+
+def test_chile_political_news_uses_broader_retrieval_query_without_changing_original_query() -> None:
+    from backend.main import _recent_news_recovery_query
+
+    assert _recent_news_recovery_query(
+        "política Chile hoy últimas noticias"
+    ) == "Chile política gobierno Congreso noticias hoy"
+    assert _recent_news_recovery_query(
+        "presidente actual de Chile"
+    ) == "presidente actual de Chile"
+    assert _recent_news_recovery_query(
+        "clima actual Santiago Chile"
+    ) == "clima actual Santiago Chile"
+
