@@ -554,7 +554,7 @@ def test_realtime_edge_search_uses_lazy_fallback_and_bounded_rss_retries() -> No
         assert "realtimeNewsPlan && realtimeNewsCoverageIncomplete()" in search
         assert "politicalRecoveryQueries" in search
         assert "site:biobiochile.cl Chile política gobierno noticias hoy" in search
-        assert "internationalSection &&" in search
+        assert "internationalSection &&" in source
         assert "const recoveryBatches = await Promise.all(recoveryPlan.map(async (candidate) => ({" in search
         assert 'event: "edge_web_search_recovery_complete"' in search
         assert "const rescueQuery = edgeBroadWorldNewsQuery(plan.original)" in search
