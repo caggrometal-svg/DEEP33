@@ -374,7 +374,11 @@ def test_edge_realtime_news_limits_initial_fanout_and_runs_variants_after_empty_
         assert "const recoveryPlan = [" in source
         assert "const recoveryBatches = await Promise.all(recoveryPlan.map(async (candidate) => ({" in source
         assert 'event: "edge_web_search_recovery_complete"' in source
-        assert "if (realtimeNewsPlan && finalResults.length < 1)" in source or "if (realtimeNewsPlan && results.length < 1)" in source
+        assert "const realtimeNewsCoverageIncomplete = () => {" in source
+        assert "if (realtimeNewsPlan && realtimeNewsCoverageIncomplete())" in source
+        assert "politicalRecoveryQueries" in source
+        assert "site:biobiochile.cl Chile política gobierno noticias hoy" in source
+        assert "internationalSection &&" in source
 
 def test_realtime_news_broad_fallback_is_lazy_and_bounded() -> None:
     for function_name in ("deep33-proxy", "deep33-tertiary"):
