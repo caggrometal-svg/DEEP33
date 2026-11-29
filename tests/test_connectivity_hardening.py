@@ -120,7 +120,7 @@ def test_android_transport_workflows_keep_vercel_primary_and_render_failover() -
     ]
     for path in android_package_paths:
         source = read(path)
-        urls = set(re.findall(r'https://[^\\s$"]+', source))
+        urls = set(re.findall(r'https://[^\s$"]+', source))
         assert primary in urls, path
         assert {secondary, tertiary}.issubset(urls), path
         assert "http://" not in source
@@ -315,8 +315,12 @@ def test_ci_recovery_and_release_gates_report_failures_instead_of_skipping() -> 
     assert "vercel_realtime_search:\n    if: false" in source
     assert "needs.vercel_realtime_search.result" not in release
     android_e2e = source.split("  android_e2e:", 1)[1].split("  recovery_gate:", 1)[0]
-    assert "deep33-backend.onrender.com" in android_e2e
-    assert "vercel" not in android_e2e.lower()
+    assert "DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app" in android_e2e
+    assert "DEEP33_SECONDARY_URL: https://deep33-backup.onrender.com" in android_e2e
+    assert "DEEP33_TERTIARY_URL: https://deep33-api.onrender.com" in android_e2e
+    assert "ANDROID_E2E_VERCEL_PRIMARY=$DEEP33_PRIMARY_URL" in android_e2e
+    assert "vercel" in android_e2e.lower()
+    assert "deep33-backend.onrender.com" not in android_e2e
     for gate in (
         "CHANGE_SCOPE", "BACKEND_UNIT", "REALTIME_SEARCH", 
         "ANDROID_VALIDATION", "PERFORMANCE_GATE", "ANDROID_FEATURE",
