@@ -1002,18 +1002,25 @@ def rank_results(
         content_anchor_hits = len(
             effective_anchor_tokens & _token_set(content_evidence)
         )
-        if realtime and anchor_tokens and anchor_hits < required_anchor_hits:
+        if realtime and anchor_tokens:
             host = source_host.removeprefix("www.")
             is_requested_authority = bool(
                 requested_authority
                 and (host == requested_authority or host.endswith("." + requested_authority))
             )
             authority_topic_hits = len(effective_anchor_tokens & evidence_tokens)
-            if not (is_requested_authority and authority_topic_hits >= 1):
-                # A concise headline may express the core topic without repeating
-                # every descriptive word in a long prompt. One actual content hit
-                # is sufficient only for long queries; URL/path tokens cannot pass it.
-                if not (relaxed_anchor_gate and content_anchor_hits >= 1):
+            if relaxed_anchor_gate:
+                # Long-query relaxation must be grounded in visible result content;
+                # a matching URL slug or host alone is not enough.
+                if content_anchor_hits < 1 and not (
+                    is_requested_authority and authority_topic_hits >= 1
+                ):
+                    continue
+            elif anchor_hits < required_anchor_hits:
+                if not (is_requested_authority and authority_topic_hits >= 1):
+                    # Country/currentness words alone do not prove relevance to a named locality.
+                    # For an explicitly requested authority, one topical anchor is sufficient
+                    # only after the candidate host is verified against that authority domain.
                     continue
         topic_evidence = anchor_evidence
         for pattern, replacement in _TOPIC_PHRASE_ALIASES:
