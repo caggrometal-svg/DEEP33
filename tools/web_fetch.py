@@ -42,7 +42,7 @@ async def _fetch_http_client() -> httpx.AsyncClient:
     if _FETCH_HTTP_CLIENT is None or _FETCH_HTTP_LOOP is not loop:
         _FETCH_HTTP_CLIENT = httpx.AsyncClient(
             timeout=httpx.Timeout(
-                connect=min(1.0, DEFAULT_TIMEOUT_SECONDS),
+                connect=min(2.0, DEFAULT_TIMEOUT_SECONDS),
                 read=min(1.5, DEFAULT_TIMEOUT_SECONDS),
                 write=min(1.5, DEFAULT_TIMEOUT_SECONDS),
                 pool=max(4.0, min(6.0, DEFAULT_TIMEOUT_SECONDS)),
