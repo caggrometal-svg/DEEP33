@@ -109,24 +109,29 @@ def test_edge_upstream_is_https_only_and_redirect_strict() -> None:
         assert "replit.app" not in source.lower()
 
 
-def test_transport_workflows_keep_canonical_render_endpoint_set() -> None:
-    expected = {
-        "https://deep33-backend.onrender.com",
-        "https://deep33-backup.onrender.com",
-        "https://deep33-api.onrender.com",
-    }
-    full_set_paths = [
+def test_android_transport_workflows_keep_vercel_primary_and_render_failover() -> None:
+    primary = "https://deep33-backend.vercel.app"
+    secondary = "https://deep33-backup.onrender.com"
+    tertiary = "https://deep33-api.onrender.com"
+    android_package_paths = [
         ".github/workflows/android-debug-apk.yml",
         ".github/workflows/android-fast-apk.yml",
         ".github/workflows/android-package.yml",
-        ".github/workflows/ci.yml",
     ]
-    for path in full_set_paths:
+    for path in android_package_paths:
         source = read(path)
-        urls = set(re.findall(r'https://[^\s$"]+', source))
-        assert expected.issubset(urls), path
+        urls = set(re.findall(r'https://[^\\s$"]+', source))
+        assert primary in urls, path
+        assert {secondary, tertiary}.issubset(urls), path
         assert "http://" not in source
         assert "c-33.blitz.cloud" not in source.lower()
+
+    ci_workflow = read(".github/workflows/ci.yml")
+    assert "PRIMARY_URL: https://deep33-backend.onrender.com" in ci_workflow
+    assert ci_workflow.count("DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app") >= 3
+    assert secondary in ci_workflow and tertiary in ci_workflow
+    assert "ANDROID_E2E_VERCEL_PRIMARY=$DEEP33_PRIMARY_URL" in ci_workflow
+    assert "canonical Render cluster" not in ci_workflow
 
     production_e2e = read(".github/workflows/production-e2e.yml")
     assert "https://deep33-backend.onrender.com" in production_e2e
@@ -137,7 +142,6 @@ def test_transport_workflows_keep_canonical_render_endpoint_set() -> None:
     assert "vercel.app" not in production_e2e.lower()
     assert "http://" not in production_e2e
     assert "c-33.blitz.cloud" not in production_e2e.lower()
-
 
 def test_release_gate_dispatches_certified_apk_workflows() -> None:
     source = read(".github/workflows/ci.yml")
