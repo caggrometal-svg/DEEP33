@@ -174,7 +174,13 @@ def _is_publishable_realtime_news_source(
         for token in re.findall(r"[a-záéíóúüñ]+", evidence_query.casefold())
         if token not in {
             "chile", "noticia", "noticias", "ultima", "ultimas", "última",
-            "últimas", "hoy", "actualidad", "de", "del", "en", "el", "la",
+            "últimas", "hoy", "actual", "actuales", "actualidad",
+            "principal", "principales", "acontecimiento", "acontecimientos",
+            "titular", "titulares", "resumen", "panorama", "evento", "eventos",
+            "hecho", "hechos", "importante", "importantes", "relevante", "relevantes",
+            "mas", "más", "dia", "día", "nacional", "nacionales",
+            "situacion", "situación", "informacion", "información",
+            "de", "del", "en", "el", "la",
         }
     }
     broad_chile_news = (
@@ -198,6 +204,34 @@ def _is_publishable_realtime_news_source(
             "region del", "subsecretaría", "subsecretaria",
         )
         if any(marker in local_context for marker in chile_context_markers):
+            return True
+        source_domain = str(source.get("source_domain") or page_host).casefold().removeprefix("www.")
+        trusted_chile_publishers = {
+            "latercera.com",
+            "biobiochile.cl",
+            "ex-ante.cl",
+            "theclinic.cl",
+            "ciperchile.cl",
+            "cooperativa.cl",
+            "df.cl",
+            "publimetro.cl",
+        }
+        page_path_parts = {part for part in path.split("/") if part}
+        local_news_sections = {
+            "nacional", "politica", "política", "pais", "país", "gobierno",
+            "congreso", "economia", "economía", "negocios", "deportes",
+            "futbol", "fútbol", "sociedad", "seguridad", "educacion",
+            "educación", "salud", "regiones", "df-mas", "chile", "actualidad",
+        }
+        same_publisher = (
+            page_host == source_domain
+            or page_host.endswith("." + source_domain)
+        )
+        if (
+            source_domain in trusted_chile_publishers
+            and same_publisher
+            and page_path_parts.intersection(local_news_sections)
+        ):
             return True
 
     try:

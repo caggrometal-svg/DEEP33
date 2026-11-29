@@ -13,6 +13,7 @@ from backend.main import (
     _merge_recovered_provider_provenance,
     _has_verified_search_provider_quorum,
     _rank_recent_news_candidates,
+    _is_publishable_realtime_news_source,
 )
 
 
@@ -153,6 +154,52 @@ def test_news_search_query_drops_answer_instructions_before_provider_search() ->
 
     assert _normalize_web_search_query(query) == "últimas noticias de Chile hoy"
 
+
+
+def test_broad_chile_news_accepts_recent_trusted_local_section() -> None:
+    published_at = datetime.now(timezone.utc).isoformat()
+    source = {
+        "provider": "publisher_rss",
+        "source_domain": "cooperativa.cl",
+        "published_at": published_at,
+        "title": "La Serena vence a Colo-Colo en la Liga de Primera",
+        "url": "https://www.cooperativa.cl/noticias/deportes/futbol/la-serena-colo-colo/2026-11-29/000500.html",
+    }
+    fetched_page = {
+        "final_url": source["url"],
+        "published_at": published_at,
+        "title": source["title"],
+        "text": "La Serena logró una victoria en la Liga de Primera y modificó la tabla del campeonato nacional. " * 5,
+    }
+
+    assert _is_publishable_realtime_news_source(
+        "principales acontecimientos actuales en Chile hoy",
+        source,
+        fetched_page,
+    ) is True
+
+
+def test_broad_chile_news_rejects_unrelated_entertainment_feed_item() -> None:
+    published_at = datetime.now(timezone.utc).isoformat()
+    source = {
+        "provider": "publisher_rss",
+        "source_domain": "publimetro.cl",
+        "published_at": published_at,
+        "title": "Música nueva para oídos curiosos",
+        "url": "https://www.publimetro.cl/entretenimiento/2026/11/29/musica-nueva/",
+    }
+    fetched_page = {
+        "final_url": source["url"],
+        "published_at": published_at,
+        "title": source["title"],
+        "text": "Una selección de canciones y artistas para descubrir nuevas propuestas musicales. " * 5,
+    }
+
+    assert _is_publishable_realtime_news_source(
+        "principales acontecimientos actuales en Chile hoy",
+        source,
+        fetched_page,
+    ) is False
 
 
 def test_broad_chile_current_events_keep_fresh_publisher_and_google_news_candidates() -> None:
