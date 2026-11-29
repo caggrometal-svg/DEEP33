@@ -191,6 +191,7 @@ def _is_publishable_realtime_news_source(
         trusted_chile_publishers = {
             "latercera.com", "biobiochile.cl", "ex-ante.cl", "theclinic.cl",
             "ciperchile.cl", "cooperativa.cl", "df.cl", "publimetro.cl",
+            "24horas.cl", "elmostrador.cl",
         }
         page_path_parts = {part for part in path.split("/") if part}
         political_sections = {
@@ -424,7 +425,7 @@ def _independent_search_provider_family(provider: str) -> str:
         return ""
     # Publisher RSS is a direct-source feed, not an independent search index.
     # It may enrich source diversity but must never satisfy provider quorum.
-    if name in {"publisher_rss", "publisher_feed"}:
+    if name in {"publisher_rss", "publisher_feed", "publisher_html"}:
         return ""
     if "google" in name:
         return "google"
@@ -2012,7 +2013,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             item_host = (parsed_item_url.hostname or "").casefold().removeprefix("www.")
             provider = str(item.get("provider") or "").casefold()
             is_google_news_wrapper = provider == "google_news" or item_host == "news.google.com"
-            is_publisher_rss = provider in {"publisher_rss", "publisher_feed"}
+            is_publisher_rss = provider in {"publisher_rss", "publisher_feed", "publisher_html"}
             item_text = _normalise_lookup_query(
                 " ".join(str(item.get(key) or "") for key in ("title", "snippet", "description"))
             )
@@ -2043,7 +2044,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
     }
     for item in items:
         provider = str(item.get("provider") or "").casefold()
-        if provider not in {"publisher_rss", "mwmbl", "google_news"}:
+        if provider not in {"publisher_rss", "publisher_html", "mwmbl", "google_news"}:
             continue
         url = str(item.get("url") or "").strip()
         parsed = urlparse(url)
@@ -2055,7 +2056,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
         publication_is_recent = (
             _is_recently_published(item, query)
             if item.get("published_at")
-            else provider in {"mwmbl", "google_news", "mojeek"}
+            else provider in {"mwmbl", "google_news", "mojeek", "publisher_html"}
         )
         is_google_news_wrapper = host in {"news.google.com", "google.com"}
         domain_matches = (
@@ -2097,7 +2098,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
                         "legislativo", "ley",
                     }
                 )
-            rss_relevant = provider in {"publisher_rss", "publisher_feed"} and retained["relevance_score"] >= 0.28 and topic_match
+            rss_relevant = provider in {"publisher_rss", "publisher_feed", "publisher_html"} and retained["relevance_score"] >= 0.28 and topic_match
             if retained["relevance_score"] < 0.45 and not rss_relevant:
                 continue
         ranked.append(retained)
@@ -4592,6 +4593,7 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
         }
         provider_quotas = (
             ("publisher_rss", 3),
+            ("publisher_html", 2),
             ("bing", 1),
             ("google_news", 1),
             ("mwmbl", 1),
@@ -4618,7 +4620,7 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                     or source_url in preferred_urls
                 ):
                     continue
-                if provider_name == "publisher_rss":
+                if provider_name in {"publisher_rss", "publisher_html"}:
                     editorial_domain = str(
                         item.get("source_domain") or urlparse(source_url).hostname or ""
                     ).casefold().removeprefix("www.")

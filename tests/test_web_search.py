@@ -7,7 +7,64 @@ import httpx
 
 from urllib.parse import urlparse
 
-from tools.web_search import _parse_bing_rss, _plain_rss_snippet
+from tools.web_search import _parse_bing_rss, _plain_rss_snippet, _PublisherArticleLinkParser
+
+
+
+
+def test_publisher_html_article_parser_extracts_direct_article_links() -> None:
+    parser = _PublisherArticleLinkParser("https://www.24horas.cl/")
+    parser.feed(
+        '<a href="/actualidad/politica/gobierno-presenta-proyecto">'
+        'Gobierno presenta proyecto de ley y el Congreso inicia debate</a>'
+    )
+
+    assert parser.links == [{
+        "url": "https://www.24horas.cl/actualidad/politica/gobierno-presenta-proyecto",
+        "title": "Gobierno presenta proyecto de ley y el Congreso inicia debate",
+    }]
+
+
+def test_publisher_html_search_returns_direct_unstamped_candidates(monkeypatch) -> None:
+    import asyncio
+    import tools.web_search as module
+
+    page_url = "https://www.24horas.cl/"
+    page_html = (
+        '<a href="/actualidad/politica/gobierno-presenta-proyecto">'
+        'Gobierno presenta proyecto de ley y el Congreso inicia debate</a>'
+    )
+
+    class FakeResponse:
+        status_code = 200
+        url = page_url
+        text = page_html
+
+        def raise_for_status(self):
+            return None
+
+    class FakeClient:
+        async def get(self, *_args, **_kwargs):
+            return FakeResponse()
+
+    async def fake_client():
+        return FakeClient()
+
+    monkeypatch.setattr(module, "_search_http_client", fake_client)
+    monkeypatch.setattr(
+        module,
+        "PUBLISHER_NEWS_HTML_PAGES",
+        (("24horas.cl", page_url),),
+    )
+    results = asyncio.run(
+        module._publisher_html_search("política Chile hoy", 1.0, 5)
+    )
+
+    assert len(results) == 1
+    assert results[0]["provider"] == "publisher_html"
+    assert results[0]["source_domain"] == "24horas.cl"
+    assert results[0]["url"].startswith("https://www.24horas.cl/actualidad/politica/")
+    assert "published_at" not in results[0]
 
 
 def test_web_search_adapter_preserves_twelve_result_candidate_limit(monkeypatch) -> None:
@@ -78,6 +135,7 @@ def test_recent_news_recovery_discards_stale_google_before_bing_fallback(monkeyp
     monkeypatch.setattr(module, "_google_news_top_stories_search", no_google_top_stories)
     monkeypatch.setattr(module, "_bing_recent_news_search", fake_bing_news)
     monkeypatch.setattr(module, "_publisher_rss_search", no_publisher_rss)
+    monkeypatch.setattr(module, "_publisher_html_search", no_publisher_rss)
     monkeypatch.setattr(module, "_mwmbl_search", no_mwmbl)
     result = asyncio.run(
         module.search_recent_news_candidates(
@@ -1927,6 +1985,7 @@ def test_recent_news_publisher_queries_preserve_original_topic(monkeypatch):
         return []
 
     monkeypatch.setattr(module, "_publisher_rss_search", no_results)
+    monkeypatch.setattr(module, "_publisher_html_search", no_results)
     monkeypatch.setattr(module, "_google_news_top_stories_search", no_results)
     monkeypatch.setattr(module, "_google_news_search", no_results)
     monkeypatch.setattr(module, "_mwmbl_search", no_results)
@@ -2134,6 +2193,7 @@ def test_recent_news_recovery_includes_enabled_mojeek_as_independent_undated_sou
 
     monkeypatch.setenv("WEB_SEARCH_MOJEEK_ENABLED", "true")
     monkeypatch.setattr(module, "_publisher_rss_search", empty)
+    monkeypatch.setattr(module, "_publisher_html_search", empty)
     monkeypatch.setattr(module, "_google_news_top_stories_search", empty)
     monkeypatch.setattr(module, "_mwmbl_search", empty)
     monkeypatch.setattr(module, "_google_news_search", empty)

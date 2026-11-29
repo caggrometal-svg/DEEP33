@@ -1079,6 +1079,12 @@ PUBLISHER_NEWS_RSS_FEEDS = (
     ("publimetro.cl", "https://www.publimetro.cl/arc/outboundfeeds/rss/?outputType=xml"),
 )
 
+PUBLISHER_NEWS_HTML_PAGES = (
+    ("biobiochile.cl", "https://www.biobiochile.cl/lista/categorias/nacional"),
+    ("24horas.cl", "https://www.24horas.cl/?getXmlFeed=true&widgetId=2392334&widgetName=rssfeed"),
+    ("elmostrador.cl", "https://www.elmostrador.cl/"),
+)
+
 
 async def _publisher_rss_search(
     query: str,
@@ -1157,6 +1163,157 @@ async def _publisher_rss_search(
     logger.info(
         "publisher_rss_recovery_complete feeds=%s candidates=%s domains=%s",
         len(PUBLISHER_NEWS_RSS_FEEDS),
+        len(merged),
+        len({str(item.get("source_domain") or "") for item in merged}),
+    )
+    return merged[:max_results]
+
+
+class _PublisherArticleLinkParser(HTMLParser):
+    """Extract visible article anchors from publisher-owned news pages."""
+
+    def __init__(self, base_url: str):
+        super().__init__(convert_charrefs=True)
+        self.base_url = base_url
+        self.links: list[dict[str, str]] = []
+        self._active_anchor: dict[str, Any] | None = None
+        self._ignored_depth = 0
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        tag = tag.casefold()
+        if tag in {"script", "style"}:
+            self._ignored_depth += 1
+            return
+        if tag != "a":
+            return
+        attributes = dict(attrs)
+        href = str(attributes.get("href") or "").strip()
+        if not href or href.startswith(("#", "javascript:", "mailto:")):
+            return
+        self._active_anchor = {
+            "url": urljoin(self.base_url, href),
+            "parts": [
+                str(attributes.get("title") or attributes.get("aria-label") or "")
+            ],
+        }
+
+    def handle_data(self, data: str) -> None:
+        if self._active_anchor is not None and self._ignored_depth == 0:
+            self._active_anchor["parts"].append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.casefold()
+        if tag == "a" and self._active_anchor is not None:
+            title = re.sub(
+                r"\\s+",
+                " ",
+                " ".join(str(part or "") for part in self._active_anchor["parts"]),
+            ).strip()
+            if title:
+                self.links.append({
+                    "url": str(self._active_anchor["url"]),
+                    "title": title,
+                })
+            self._active_anchor = None
+        if tag in {"script", "style"} and self._ignored_depth:
+            self._ignored_depth -= 1
+
+
+async def _publisher_html_search(
+    query: str,
+    timeout_seconds: float,
+    max_results: int,
+) -> list[dict]:
+    """Discover direct article URLs from trusted Chilean publisher pages."""
+    client = await _search_http_client()
+    per_page_limit = max(1, min(10, int(max_results)))
+    allowed_sections = {
+        "noticias", "actualidad", "nacional", "politica", "política",
+        "pais", "país", "economia", "economía", "sociedad", "regiones",
+        "seguridad", "gobierno", "congreso", "educacion", "educación", "salud",
+    }
+    page_semaphore = asyncio.Semaphore(max(1, len(PUBLISHER_NEWS_HTML_PAGES)))
+
+    async def fetch_page(domain: str, page_url: str) -> list[dict]:
+        try:
+            async with page_semaphore:
+                response = await client.get(
+                    page_url,
+                    headers={
+                        "User-Agent": "DEEP33-WebSearch/1.0",
+                        "Accept": "text/html,application/xhtml+xml",
+                    },
+                    timeout=_http_timeout(min(2.5, max(0.8, float(timeout_seconds)))),
+                )
+            response.raise_for_status()
+            parser = _PublisherArticleLinkParser(str(response.url or page_url))
+            parser.feed(str(response.text or ""))
+            candidates: list[dict] = []
+            seen_urls: set[str] = set()
+            for link in parser.links:
+                try:
+                    canonical_url = _safe_search_result_url(str(link.get("url") or ""))
+                except Exception:
+                    continue
+                parsed = urlparse(canonical_url)
+                host = (parsed.hostname or "").casefold().removeprefix("www.")
+                path_parts = {
+                    part.casefold() for part in parsed.path.split("/") if part
+                }
+                title = re.sub(r"\\s+", " ", str(link.get("title") or "")).strip()
+                if (
+                    parsed.scheme.casefold() != "https"
+                    or (host != domain and not host.endswith("." + domain))
+                    or len(path_parts) < 2
+                    or not path_parts.intersection(allowed_sections)
+                    or len(title) < 18
+                    or canonical_url in seen_urls
+                ):
+                    continue
+                seen_urls.add(canonical_url)
+                candidates.append({
+                    "title": title[:300],
+                    "url": canonical_url,
+                    "snippet": title[:500],
+                    "source_domain": domain,
+                    "provider": "publisher_html",
+                    "provider_sources": ["publisher_html"],
+                })
+                if len(candidates) >= per_page_limit:
+                    break
+            logger.info(
+                "publisher_html_page_fetch domain=%s status=%s parsed=%s accepted=%s",
+                domain,
+                getattr(response, "status_code", "unknown"),
+                len(parser.links),
+                len(candidates),
+            )
+            return candidates
+        except Exception as exc:
+            logger.warning(
+                "publisher_html_page_failed domain=%s error=%s",
+                domain,
+                type(exc).__name__,
+            )
+            return []
+
+    settled = await asyncio.gather(
+        *(fetch_page(domain, page_url) for domain, page_url in PUBLISHER_NEWS_HTML_PAGES),
+        return_exceptions=True,
+    )
+    batches = [item for item in settled if isinstance(item, list) and item]
+    merged: list[dict] = []
+    for index in range(per_page_limit):
+        for batch in batches:
+            if index < len(batch):
+                merged.append(batch[index])
+                if len(merged) >= max_results:
+                    break
+        if len(merged) >= max_results:
+            break
+    logger.info(
+        "publisher_html_recovery_complete pages=%s candidates=%s domains=%s",
+        len(PUBLISHER_NEWS_HTML_PAGES),
         len(merged),
         len({str(item.get("source_domain") or "") for item in merged}),
     )
@@ -1289,6 +1446,16 @@ async def search_recent_news_candidates(
             None,
             _publisher_rss_search(cleaned, budget, min(limit, 24)),
         ))
+        if re.search(
+            r"\\bpol[ií]tica\\b|\\bgobierno\\b|\\bcongreso\\b|\\belecciones\\b|\\bsenado\\b|\\bdiputados\\b|\\bpresidente\\b",
+            cleaned,
+            re.IGNORECASE,
+        ):
+            jobs.append((
+                "publisher_html",
+                None,
+                _publisher_html_search(cleaned, budget, min(limit, 12)),
+            ))
         # A country-scoped top-stories feed is a separate recovery path from
         # query RSS. It supplies additional publisher domains when Google News
         # search-by-query is sparse; article freshness/relevance is still
@@ -1351,7 +1518,7 @@ async def search_recent_news_candidates(
             if published_at:
                 if not _is_recently_published(item, cleaned):
                     continue
-            elif provider not in {"mwmbl", "google_news", "mojeek"}:
+            elif provider not in {"mwmbl", "google_news", "mojeek", "publisher_html"}:
                 continue
             else:
                 parsed_candidate = urlparse(url)
@@ -1428,6 +1595,7 @@ async def search_recent_news_candidates(
     provider_priority = (
         "google_news",
         "bing",
+        "publisher_html",
         "mwmbl",
         "mojeek",
         "cl0q",

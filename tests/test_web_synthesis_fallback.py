@@ -156,6 +156,27 @@ def test_news_search_query_drops_answer_instructions_before_provider_search() ->
 
 
 
+
+
+def test_publisher_html_candidates_survive_political_query_without_feed_timestamp() -> None:
+    candidate = {
+        "title": "Gobierno presenta proyecto de ley y el Congreso inicia debate",
+        "url": "https://www.24horas.cl/actualidad/politica/gobierno-presenta-proyecto",
+        "source_domain": "24horas.cl",
+        "provider": "publisher_html",
+        "snippet": "Gobierno presenta proyecto de ley y el Congreso inicia debate",
+    }
+
+    ranked = _rank_recent_news_candidates(
+        "política Chile hoy últimas noticias",
+        [candidate],
+    )
+
+    assert len(ranked) == 1
+    assert ranked[0]["provider"] == "publisher_html"
+    assert ranked[0]["source_domain"] == "24horas.cl"
+
+
 def test_accented_chile_politics_query_keeps_fresh_local_rss_evidence() -> None:
     published_at = datetime.now(timezone.utc).isoformat()
     candidate = {
