@@ -9,6 +9,34 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
+
+def test_vercel_health_endpoints_are_uncached_and_global_gate_checks_vercel_sha() -> None:
+    main = read("backend/main.py")
+    helper = main.split("def _set_no_cache_headers(", 1)[1].split('@app.get("/health")', 1)[0]
+    health = main.split('@app.get("/health")', 1)[1].split('@app.get("/ready")', 1)[0]
+    ready = main.split('@app.get("/ready")', 1)[1].split('@app.get("/v1/', 1)[0]
+    assert 'Cache-Control' in helper and 'no-store, no-cache' in helper
+    assert 'CDN-Cache-Control' in helper and 'Vercel-CDN-Cache-Control' in helper
+    assert 'async def health(response: Response)' in health
+    assert '_set_no_cache_headers(response)' in health
+    assert '_set_no_cache_headers(response)' in ready
+
+    workflow = read(".github/workflows/deep33-global-gate.yml")
+    assert "DEEP33_BASE_URL: https://deep33-backend.vercel.app" in workflow
+    assert "Wait for exact main SHA on canonical Vercel" in workflow
+    assert '"/health?cache_bust=$cache_bust"' in workflow
+    assert "VERCEL_EXACT_SHA_PASS" in workflow
+    assert "VERCEL_EXACT_SHA_FAIL" in workflow
+    assert "RENDER_EXACT_SHA" not in workflow
+
+    search = read("tools/web_search.py")
+    mwmbl = search.split("async def _mwmbl_search(", 1)[1].split(
+        "async def _duckduckgo_search", 1
+    )[0]
+    assert "read=min(3.5, bounded)" in search
+    assert "timeout=_http_timeout(min(float(timeout_seconds), 3.5))" in mwmbl
+
+
 def test_android_transport_is_https_and_deadline_bounded() -> None:
     source = read("android/app/src/main/java/cl/caggrometal/deep33/Deep33Api.kt")
     assert 'connection.instanceFollowRedirects = false' in source
