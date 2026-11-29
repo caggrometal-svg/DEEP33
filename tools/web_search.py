@@ -12,6 +12,7 @@ import os
 import re
 import time
 import weakref
+from typing import Any
 from threading import Lock
 from html.parser import HTMLParser
 from datetime import datetime, timezone
@@ -1205,7 +1206,7 @@ class _PublisherArticleLinkParser(HTMLParser):
         tag = tag.casefold()
         if tag == "a" and self._active_anchor is not None:
             title = re.sub(
-                r"\\s+",
+                r"\s+",
                 " ",
                 " ".join(str(part or "") for part in self._active_anchor["parts"]),
             ).strip()
@@ -1260,7 +1261,7 @@ async def _publisher_html_search(
                 path_parts = {
                     part.casefold() for part in parsed.path.split("/") if part
                 }
-                title = re.sub(r"\\s+", " ", str(link.get("title") or "")).strip()
+                title = re.sub(r"\s+", " ", str(link.get("title") or "")).strip()
                 if (
                     parsed.scheme.casefold() != "https"
                     or (host != domain and not host.endswith("." + domain))
@@ -1447,7 +1448,7 @@ async def search_recent_news_candidates(
             _publisher_rss_search(cleaned, budget, min(limit, 24)),
         ))
         if re.search(
-            r"\\bpol[ií]tica\\b|\\bgobierno\\b|\\bcongreso\\b|\\belecciones\\b|\\bsenado\\b|\\bdiputados\\b|\\bpresidente\\b",
+            r"\bpol[ií]tica\b|\bgobierno\b|\bcongreso\b|\belecciones\b|\bsenado\b|\bdiputados\b|\bpresidente\b",
             cleaned,
             re.IGNORECASE,
         ):

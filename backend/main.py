@@ -200,8 +200,8 @@ def _is_publishable_realtime_news_source(
             "educacion", "educación", "salud",
         }
         political_markers = {
-            "gobierno", "congreso", "presidente", "senado", "diputados",
-            "ministerio", "ministro", "ministra", "elecciones", "partido",
+            "gobierno", "congreso", "presidente", "senador", "senadora", "senado",
+            "diputado", "diputada", "diputados", "ministerio", "ministro", "ministra", "elecciones", "partido",
             "reforma", "ley", "leyes", "legislativo", "parlamentario",
             "parlamentaria", "proyecto", "subsidio", "presupuesto",
             "comision", "comisión", "camara", "cámara", "acusacion", "acusación", "constitucional", "municipal",
@@ -261,6 +261,8 @@ def _is_publishable_realtime_news_source(
             "cooperativa.cl",
             "df.cl",
             "publimetro.cl",
+            "24horas.cl",
+            "elmostrador.cl",
         }
         page_path_parts = {part for part in path.split("/") if part}
         local_news_sections = {
@@ -2022,11 +2024,11 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             if topic_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}:
                 topic_match = topic_match or bool(
                     item_tokens & {
-                        "gobierno", "congreso", "presidente", "ministro", "elecciones",
+                        "gobierno", "congreso", "presidente", "senador", "senadora", "senado", "diputado", "diputada", "diputados", "ministro", "elecciones",
                         "partido", "senado", "diputados", "parlamentario", "parlamentaria",
                         "reforma", "legislativo", "ley", "ministra", "comision", "camara",
-                        "presupuesto", "proyecto", "subsidio", "acusacion", "constitucional",
-                        "bancada", "votacion", "oficialismo", "oposicion",
+                        "presupuesto", "proyecto", "subsidio", "acusacion", "acusación", "constitucional",
+                        "bancada", "votacion", "votación", "oficialismo", "oposicion", "oposición",
                     }
                 )
             google_news_relevant = is_google_news_wrapper and topic_match
@@ -2093,7 +2095,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             if topic_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}:
                 topic_match = topic_match or bool(
                     retained_tokens & {
-                        "gobierno", "congreso", "presidente", "ministro", "elecciones",
+                        "gobierno", "congreso", "presidente", "senador", "senadora", "senado", "diputado", "diputada", "diputados", "ministro", "elecciones",
                         "partido", "senado", "diputados", "parlamentario", "reforma",
                         "legislativo", "ley",
                     }
