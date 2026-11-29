@@ -748,3 +748,10 @@ def test_news_domain_quorum_triggers_youcom_when_provider_quorum_is_already_met(
     assert "len(selected_domains_for_fallback) < required_domain_count" in fallback
     assert "len(selected) < minimum_coverage" in fallback
 
+
+def test_strict_news_ranking_uses_original_query_after_provider_compaction() -> None:
+    source = read("backend/search/resilient.py")
+
+    assert "ranking_query = cleaned if strict_news_request else provider_query" in source
+    assert "rank_results(ranking_query" in source
+
