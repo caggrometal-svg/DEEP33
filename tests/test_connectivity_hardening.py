@@ -131,7 +131,7 @@ def test_android_transport_workflows_keep_vercel_primary_and_render_failover() -
         assert "c-33.blitz.cloud" not in source.lower()
 
     ci_workflow = read(".github/workflows/ci.yml")
-    assert "PRIMARY_URL: https://deep33-backend.onrender.com" in ci_workflow
+    assert "PRIMARY_URL: https://deep33-backend.vercel.app" in ci_workflow
     assert ci_workflow.count("DEEP33_PRIMARY_URL: https://deep33-backend.vercel.app") >= 3
     assert secondary in ci_workflow and tertiary in ci_workflow
     assert "ANDROID_E2E_VERCEL_PRIMARY=$DEEP33_PRIMARY_URL" in ci_workflow
