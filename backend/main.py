@@ -184,7 +184,7 @@ def _is_publishable_realtime_news_source(
         }
     }
     political_news_query = bool(
-        query_tokens & {"politica", "politico", "politicos", "politicas"}
+        query_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}
     )
     if political_news_query:
         source_domain = str(source.get("source_domain") or page_host).casefold().removeprefix("www.")
@@ -194,9 +194,9 @@ def _is_publishable_realtime_news_source(
         }
         page_path_parts = {part for part in path.split("/") if part}
         political_sections = {
-            "nacional", "politica", "pais", "gobierno", "congreso",
-            "actualidad", "regiones", "economia", "seguridad", "sociedad",
-            "educacion", "salud",
+            "nacional", "politica", "política", "pais", "país", "gobierno", "congreso",
+            "actualidad", "regiones", "economia", "economía", "seguridad", "sociedad",
+            "educacion", "educación", "salud",
         }
         political_markers = {
             "gobierno", "congreso", "presidente", "senado", "diputados",
@@ -260,30 +260,11 @@ def _is_publishable_realtime_news_source(
             "publimetro.cl",
         }
         page_path_parts = {part for part in path.split("/") if part}
-        normalized_query_tokens = set(
-            re.findall(r"[a-z0-9]+", _normalise_lookup_query(str(q or "")))
-        )
-        is_political_news_query = bool(
-            normalized_query_tokens & {"politica", "politico", "politicos", "politicas"}
-        )
-        political_news_sections = {
-            "nacional", "politica", "pais", "gobierno", "congreso",
-            "actualidad", "regiones", "economia", "seguridad", "sociedad",
-            "educacion", "salud",
-        }
-        broad_news_sections = {
-            *political_news_sections,
-            "negocios", "deportes", "futbol", "df-mas", "chile",
-        }
-        local_news_sections = (
-            political_news_sections if is_political_news_query else broad_news_sections
-        )
-        political_source_markers = {
-            "gobierno", "congreso", "presidente", "senado", "diputados",
-            "ministerio", "ministro", "ministra", "elecciones", "partido",
-            "reforma", "ley", "legislativo", "parlamentario", "proyecto",
-            "presupuesto", "subsidio", "comision", "camara", "acusacion",
-            "constitucional", "bancada", "oficialismo", "oposicion", "votacion",
+        local_news_sections = {
+            "nacional", "politica", "política", "pais", "país", "gobierno",
+            "congreso", "economia", "economía", "negocios", "deportes",
+            "futbol", "fútbol", "sociedad", "seguridad", "educacion",
+            "educación", "salud", "regiones", "df-mas", "chile", "actualidad",
         }
         same_publisher = (
             page_host == source_domain
@@ -350,7 +331,7 @@ def _publisher_rss_snippet_evidence_pages(
     }
     normalized_query = _normalise_lookup_query(str(query or ""))
     topic_tokens = {
-        token for token in re.findall(r"[a-z0-9]+", normalized_query)
+        token for token in re.findall(r"[a-záéíóúüñ0-9]+", normalized_query)
         if token not in generic_terms and len(token) >= 3
     }
     candidates_by_score = sorted(
@@ -392,9 +373,9 @@ def _publisher_rss_snippet_evidence_pages(
             continue
 
         item_text = _normalise_lookup_query(f"{title} {snippet}")
-        item_tokens = set(re.findall(r"[a-z0-9]+", item_text))
+        item_tokens = set(re.findall(r"[a-záéíóúüñ0-9]+", item_text))
         topic_match = bool(topic_tokens & item_tokens)
-        if topic_tokens & {"politica", "politico"}:
+        if topic_tokens & {"politica", "política", "politico", "político"}:
             topic_match = topic_match or bool(
                 item_tokens & {
                     "gobierno", "congreso", "presidente", "ministro", "elecciones",
@@ -2002,10 +1983,10 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
     }
     normalized_query = _normalise_lookup_query(str(query or ""))
     topic_tokens = {
-        token for token in re.findall(r"[a-z0-9]+", normalized_query)
+        token for token in re.findall(r"[a-záéíóúüñ0-9]+", normalized_query)
         if token not in generic_terms and len(token) >= 3
     }
-    political_query = bool(topic_tokens & {"politica", "politico", "politicos", "politicas"})
+    political_query = bool(topic_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"})
     ranking_query = query if topic_tokens else "Chile noticias hoy"
     if political_query:
         ranking_query = (
@@ -2022,9 +2003,9 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
         relevant_ranked = []
         for item in ranked:
             try:
-                relevance = float(item.get("relevance_score", score_result(query, item)))
+                relevance = float(score_result(ranking_query, item))
             except (TypeError, ValueError):
-                relevance = score_result(query, item)
+                relevance = score_result(ranking_query, item)
             parsed_item_url = urlparse(str(item.get("url") or ""))
             item_host = (parsed_item_url.hostname or "").casefold().removeprefix("www.")
             provider = str(item.get("provider") or "").casefold()
@@ -2033,9 +2014,9 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             item_text = _normalise_lookup_query(
                 " ".join(str(item.get(key) or "") for key in ("title", "snippet", "description"))
             )
-            item_tokens = set(re.findall(r"[a-z0-9]+", item_text))
+            item_tokens = set(re.findall(r"[a-záéíóúüñ0-9]+", item_text))
             topic_match = bool(topic_tokens & item_tokens)
-            if topic_tokens & {"politica", "politico", "politicos", "politicas"}:
+            if topic_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}:
                 topic_match = topic_match or bool(
                     item_tokens & {
                         "gobierno", "congreso", "presidente", "ministro", "elecciones",
@@ -2104,7 +2085,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             retained_text = _normalise_lookup_query(
                 " ".join(str(retained.get(key) or "") for key in ("title", "snippet", "description"))
             )
-            retained_tokens = set(re.findall(r"[a-z0-9]+", retained_text))
+            retained_tokens = set(re.findall(r"[a-záéíóúüñ0-9]+", retained_text))
             topic_match = bool(topic_tokens & retained_tokens)
             if topic_tokens & {"politica", "politico"}:
                 topic_match = topic_match or bool(
@@ -4580,11 +4561,32 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
         preferred_sources: list[dict[str, Any]] = []
         preferred_urls: set[str] = set()
         selected_publisher_domains: set[str] = set()
-        local_news_sections = {
-            "nacional", "politica", "política", "pais", "país", "gobierno",
-            "congreso", "economia", "economía", "negocios", "deportes",
-            "futbol", "fútbol", "sociedad", "seguridad", "educacion",
-            "educación", "salud", "regiones", "df-mas", "chile", "actualidad",
+        normalized_query_tokens = set(
+            re.findall(r"[a-záéíóúüñ0-9]+", _normalise_lookup_query(str(q or "")))
+        )
+        is_political_news_query = bool(
+            normalized_query_tokens
+            & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}
+        )
+        political_news_sections = {
+            "nacional", "politica", "política", "pais", "país", "gobierno", "congreso",
+            "actualidad", "regiones", "economia", "economía", "seguridad", "sociedad",
+            "educacion", "educación", "salud",
+        }
+        broad_news_sections = {
+            *political_news_sections,
+            "negocios", "deportes", "futbol", "fútbol", "df-mas", "chile",
+        }
+        local_news_sections = (
+            political_news_sections if is_political_news_query else broad_news_sections
+        )
+        political_source_markers = {
+            "gobierno", "congreso", "presidente", "senado", "diputados",
+            "ministerio", "ministro", "ministra", "elecciones", "partido",
+            "reforma", "ley", "legislativo", "parlamentario", "proyecto",
+            "presupuesto", "subsidio", "comision", "comisión", "camara", "cámara",
+            "acusacion", "acusación", "constitucional", "bancada", "oficialismo",
+            "oposicion", "oposición", "votacion", "votación",
         }
         provider_quotas = (
             ("publisher_rss", 3),
