@@ -203,12 +203,14 @@ def _is_publishable_realtime_news_source(
             "ministerio", "ministro", "ministra", "elecciones", "partido",
             "reforma", "ley", "leyes", "legislativo", "parlamentario",
             "parlamentaria", "proyecto", "subsidio", "presupuesto",
-            "comision", "camara", "acusacion", "constitucional", "municipal",
-            "alcalde", "concejo", "bancada", "votacion", "oficialismo",
-            "oposicion", "sala", "cuna",
+            "comision", "comisión", "camara", "cámara", "acusacion", "acusación", "constitucional", "municipal",
+            "alcalde", "concejo", "bancada", "votacion", "votación", "oficialismo",
+            "oposicion", "oposición", "sala", "cuna",
         }
-        political_context = _normalise_lookup_query(" ".join((title, page_text)))
-        headline_context = _normalise_lookup_query(" ".join((title, snippet)))
+        political_context = _normalise_lookup_query(" ".join((title, page_text))).casefold()
+        headline_context = _normalise_lookup_query(
+            " ".join((title, str(source.get("snippet") or "")))
+        ).casefold()
         has_chile_context = any(
             marker in headline_context
             for marker in ("chile", "chileno", "chilena", "santiago", "valparaiso", "concepcion")
@@ -329,7 +331,7 @@ def _publisher_rss_snippet_evidence_pages(
         "situacion", "situación", "informacion", "información",
         "de", "del", "en", "el", "la", "las", "los",
     }
-    normalized_query = _normalise_lookup_query(str(query or ""))
+    normalized_query = _normalise_lookup_query(str(query or "")).casefold()
     topic_tokens = {
         token for token in re.findall(r"[a-záéíóúüñ0-9]+", normalized_query)
         if token not in generic_terms and len(token) >= 3
@@ -2087,7 +2089,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             )
             retained_tokens = set(re.findall(r"[a-záéíóúüñ0-9]+", retained_text))
             topic_match = bool(topic_tokens & retained_tokens)
-            if topic_tokens & {"politica", "politico"}:
+            if topic_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}:
                 topic_match = topic_match or bool(
                     retained_tokens & {
                         "gobierno", "congreso", "presidente", "ministro", "elecciones",
@@ -4562,7 +4564,7 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
         preferred_urls: set[str] = set()
         selected_publisher_domains: set[str] = set()
         normalized_query_tokens = set(
-            re.findall(r"[a-záéíóúüñ0-9]+", _normalise_lookup_query(str(q or "")))
+            re.findall(r"[a-záéíóúüñ0-9]+", _normalise_lookup_query(str(q or "")).casefold())
         )
         is_political_news_query = bool(
             normalized_query_tokens
@@ -4628,7 +4630,7 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                             str(item.get(key) or "")
                             for key in ("title", "snippet", "description")
                         )
-                    )
+                    ).casefold()
                     has_local_political_context = (
                         "chile" in source_text
                         and any(marker in source_text for marker in political_source_markers)
