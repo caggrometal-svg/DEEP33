@@ -15,7 +15,7 @@ on:
   pull_request:
 
 env:
-  PRIMARY_URL: https://deep33-backend.onrender.com
+  PRIMARY_URL: https://deep33-backend.vercel.app
   SECONDARY_URL: https://deep33-backup.onrender.com
   TERTIARY_URL: https://deep33-api.onrender.com
   SUPABASE_URL: https://opocgzydeknuchtrqzfa.supabase.co
