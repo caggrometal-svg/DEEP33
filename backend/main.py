@@ -243,8 +243,13 @@ def _publisher_rss_snippet_evidence_pages(
     } - {""}
 
     generic_terms = {
-        "chile", "noticia", "noticias", "hoy", "actual", "actualidad",
+        "chile", "noticia", "noticias", "hoy", "actual", "actuales", "actualidad",
         "ultima", "ultimas", "última", "últimas", "reciente", "recientes",
+        "principal", "principales", "acontecimiento", "acontecimientos",
+        "titular", "titulares", "resumen", "panorama", "evento", "eventos",
+        "hecho", "hechos", "importante", "importantes", "relevante", "relevantes",
+        "mas", "más", "dia", "día", "nacional", "nacionales",
+        "situacion", "situación", "informacion", "información",
         "de", "del", "en", "el", "la", "las", "los",
     }
     normalized_query = _normalise_lookup_query(str(query or ""))
@@ -1867,6 +1872,7 @@ def _is_chile_scoped_news_candidate(query: str, item: dict) -> bool:
     }
     if path_parts & {"mundo", "internacional", "world", "international"}:
         return False
+    source_domain = str(item.get("source_domain") or host).casefold().removeprefix("www.")
     title_snippet = " ".join(
         str(item.get(key) or "")
         for key in ("title", "snippet", "description")
@@ -1878,6 +1884,8 @@ def _is_chile_scoped_news_candidate(query: str, item: dict) -> bool:
     )
     if any(marker in title_snippet for marker in country_markers):
         return True
+    if source_domain.endswith(".cl") or source_domain == "latercera.com":
+        return True
     if path_parts & {"nacional", "pais", "congreso", "gobierno"}:
         return True
     return host.endswith(".cl") and "politica" in path_parts
@@ -1887,16 +1895,22 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
     """Rank search results while retaining fresh articles from trusted Chilean RSS feeds."""
     items = [item for item in candidates if isinstance(item, dict)]
     generic_terms = {
-        "chile", "noticia", "noticias", "hoy", "actual", "actualidad",
+        "chile", "noticia", "noticias", "hoy", "actual", "actuales", "actualidad",
         "ultima", "ultimas", "última", "últimas", "reciente", "recientes",
+        "principal", "principales", "acontecimiento", "acontecimientos",
+        "titular", "titulares", "resumen", "panorama", "evento", "eventos",
+        "hecho", "hechos", "importante", "importantes", "relevante", "relevantes",
+        "mas", "más", "dia", "día", "nacional", "nacionales",
+        "situacion", "situación", "informacion", "información",
         "de", "del", "en", "el", "la", "las", "los",
     }
     topic_tokens = {
         token for token in re.findall(r"[a-záéíóúüñ]+", str(query or "").casefold())
         if token not in generic_terms and len(token) >= 3
     }
+    ranking_query = query if topic_tokens else "Chile noticias hoy"
     ranked = [
-        item for item in rank_results(query, items, realtime=True)
+        item for item in rank_results(ranking_query, items, realtime=True)
         if _is_chile_scoped_news_candidate(query, item)
     ]
     if topic_tokens:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import datetime, timezone
 
 import backend.main as main
 from backend.main import (
@@ -9,6 +10,7 @@ from backend.main import (
     _extractive_web_evidence_fallback,
     _normalize_web_search_query,
     _news_recovery_search_result,
+    _rank_recent_news_candidates,
 )
 
 
@@ -149,6 +151,48 @@ def test_news_search_query_drops_answer_instructions_before_provider_search() ->
 
     assert _normalize_web_search_query(query) == "últimas noticias de Chile hoy"
 
+
+
+def test_broad_chile_current_events_keep_fresh_publisher_and_google_news_candidates() -> None:
+    published_at = datetime.now(timezone.utc).isoformat()
+    candidates = [
+        {
+            "title": "Gobierno presenta nuevas medidas de transporte público",
+            "url": "https://www.cooperativa.cl/noticias/site/artic/20261129/pags/20261129000500.html",
+            "source_domain": "cooperativa.cl",
+            "provider": "publisher_rss",
+            "snippet": "El Ejecutivo presentó nuevas medidas y explicó los cambios para el transporte público.",
+            "published_at": published_at,
+        },
+        {
+            "title": "Comisión del Senado inicia debate presupuestario",
+            "url": "https://www.latercera.com/politica/noticia/comision-del-senado-inicia-debate-presupuestario/",
+            "source_domain": "latercera.com",
+            "provider": "publisher_rss",
+            "snippet": "La comisión inició el debate y recibió antecedentes de los ministerios.",
+            "published_at": published_at,
+        },
+        {
+            "title": "Congreso analiza nuevas medidas económicas",
+            "url": "https://news.google.com/rss/articles/CBMi-example-article",
+            "source_domain": "biobiochile.cl",
+            "provider": "google_news",
+            "snippet": "El Congreso revisa las medidas económicas y las próximas votaciones.",
+            "published_at": published_at,
+        },
+    ]
+
+    ranked = _rank_recent_news_candidates(
+        "principales acontecimientos actuales en Chile hoy",
+        candidates,
+    )
+
+    assert len(ranked) == 3
+    assert {item["source_domain"] for item in ranked} == {
+        "cooperativa.cl",
+        "latercera.com",
+        "biobiochile.cl",
+    }
 
 
 def test_news_recovery_requires_independent_indexes_and_three_publishers() -> None:
