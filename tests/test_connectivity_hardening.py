@@ -33,6 +33,7 @@ def test_vercel_health_endpoints_are_uncached_and_global_gate_checks_vercel_sha(
     mwmbl = search.split("async def _mwmbl_search(", 1)[1].split(
         "async def _duckduckgo_search", 1
     )[0]
+    assert "connect=min(2.5, bounded)" in search
     assert "read=min(3.5, bounded)" in search
     assert "timeout=_http_timeout(min(float(timeout_seconds), 3.5))" in mwmbl
 
