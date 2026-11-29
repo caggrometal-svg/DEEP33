@@ -1035,6 +1035,10 @@ class WebOrchestrator:
         lowered_cleaned = cleaned.casefold()
         strict_news_request = is_strict_news_query(cleaned)
         research_contrast_request = _requires_research_contrast(cleaned)
+        # Compact queries are for retrieval only. Strict-news relevance must be
+        # evaluated against the user's original wording so terms such as
+        # "noticias" are not lost and foreign syndicated stories are rejected.
+        ranking_query = cleaned if strict_news_request else provider_query
 
         def relevant_provider_names(candidate_outcomes: list[ProviderOutcome]) -> set[str]:
             # Provider success only counts when that provider independently
@@ -1438,7 +1442,7 @@ class WebOrchestrator:
                     if outcome.ok
                     for item in outcome.results
                 ]
-                ranked_now = rank_results(provider_query, merged_now, realtime=is_realtime_query(cleaned))
+                ranked_now = rank_results(ranking_query, merged_now, realtime=is_realtime_query(cleaned))
                 selected_now = deduplicate(ranked_now, self.max_results)
                 distinct_domains = {
                     item.get("source_domain") or ""
@@ -1500,7 +1504,7 @@ class WebOrchestrator:
             if outcome.ok
             for item in outcome.results
         ]
-        ranked = rank_results(provider_query, merged, realtime=is_realtime_query(cleaned))
+        ranked = rank_results(ranking_query, merged, realtime=is_realtime_query(cleaned))
         selected = deduplicate(ranked, self.max_results)
 
         # You.com is a separate live-search index with a keyless free
@@ -1649,7 +1653,7 @@ class WebOrchestrator:
                         for item in outcome.results
                     ]
                     selected_now = deduplicate(
-                        rank_results(provider_query, merged_now, realtime=is_realtime_query(cleaned)),
+                        rank_results(ranking_query, merged_now, realtime=is_realtime_query(cleaned)),
                         self.max_results,
                     )
                     distinct_domains_now = {
@@ -1674,7 +1678,7 @@ class WebOrchestrator:
                 if outcome.ok
                 for item in outcome.results
             ]
-            ranked = rank_results(provider_query, merged, realtime=is_realtime_query(cleaned))
+            ranked = rank_results(ranking_query, merged, realtime=is_realtime_query(cleaned))
             selected = deduplicate(ranked, self.max_results)
 
         recovery_query = self._recovery_query(cleaned)
@@ -1798,7 +1802,7 @@ class WebOrchestrator:
                 if outcome.ok
                 for item in outcome.results
             ]
-            ranked = rank_results(provider_query, merged, realtime=is_realtime_query(cleaned))
+            ranked = rank_results(ranking_query, merged, realtime=is_realtime_query(cleaned))
             selected = deduplicate(ranked, self.max_results)
             if selected:
                 provider_query = recovery_query
@@ -1911,7 +1915,7 @@ class WebOrchestrator:
                 if outcome.ok
                 for item in outcome.results
             ]
-            ranked = rank_results(provider_query, merged, realtime=is_realtime_query(cleaned))
+            ranked = rank_results(ranking_query, merged, realtime=is_realtime_query(cleaned))
             selected = deduplicate(ranked, self.max_results)
 
             # The strict relevance ranker can legitimately prefer two headlines
@@ -2083,7 +2087,7 @@ class WebOrchestrator:
                     if outcome.ok
                     for item in outcome.results
                 ]
-                ranked = rank_results(provider_query, merged, realtime=is_realtime_query(cleaned))
+                ranked = rank_results(ranking_query, merged, realtime=is_realtime_query(cleaned))
                 selected = deduplicate(ranked, self.max_results)
                 selected_domains = {
                     str(item.get("source_domain") or (urlparse(str(item.get("url") or "")).hostname or "")).casefold()
@@ -2133,7 +2137,7 @@ class WebOrchestrator:
             # If a valid WHO fact sheet was found, preserve it in the final set even
             # when higher-volume CDC/PAHO results otherwise occupy every slot.
             who_candidates = [
-                item for item in rank_results(provider_query, merged, realtime=False)
+                item for item in rank_results(ranking_query, merged, realtime=False)
                 if _is_who_dengue_item(item)
             ]
             if who_candidates:
@@ -2158,7 +2162,7 @@ class WebOrchestrator:
                     )
                 ]
                 merged.extend({**dict(item), "navigation_only": True} for item in _CHILE_PUBLIC_INFO_NAVIGATION_CANDIDATES)
-                ranked = rank_results(provider_query, merged, realtime=is_realtime_query(cleaned))
+                ranked = rank_results(ranking_query, merged, realtime=is_realtime_query(cleaned))
                 selected = deduplicate(ranked, self.max_results)
                 selected_domains_after_portal_fallback = {
                     str(item.get("source_domain") or (urlparse(str(item.get("url") or "")).hostname or "")).casefold().removeprefix("www.")
