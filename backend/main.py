@@ -1983,7 +1983,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
         "situacion", "situación", "informacion", "información",
         "de", "del", "en", "el", "la", "las", "los",
     }
-    normalized_query = _normalise_lookup_query(str(query or ""))
+    normalized_query = _normalise_lookup_query(str(query or "")).casefold()
     topic_tokens = {
         token for token in re.findall(r"[a-záéíóúüñ0-9]+", normalized_query)
         if token not in generic_terms and len(token) >= 3
