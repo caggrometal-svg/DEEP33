@@ -4496,9 +4496,9 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                 + publisher_sources[2:]
                 + search_sources[2:]
             )
-        configured_fetch_candidates = int(os.getenv("WEB_SEARCH_FETCH_CANDIDATES", "4"))
+        configured_fetch_candidates = int(os.getenv("WEB_SEARCH_FETCH_CANDIDATES", "6"))
         max_fetch_candidates = (
-            max(3, min(6, configured_fetch_candidates))
+            max(5, min(6, configured_fetch_candidates))
             if strict_news_request
             else max(3, min(4, configured_fetch_candidates))
         )
@@ -4508,11 +4508,18 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
         # the extracted pages with only one independent search-index family.
         preferred_sources: list[dict[str, Any]] = []
         preferred_urls: set[str] = set()
+        selected_publisher_domains: set[str] = set()
+        local_news_sections = {
+            "nacional", "politica", "política", "pais", "país", "gobierno",
+            "congreso", "economia", "economía", "negocios", "deportes",
+            "futbol", "fútbol", "sociedad", "seguridad", "educacion",
+            "educación", "salud", "regiones", "df-mas", "chile", "actualidad",
+        }
         provider_quotas = (
-            ("publisher_rss", 2),
+            ("publisher_rss", 3),
             ("bing", 1),
-            ("mwmbl", 1),
             ("google_news", 1),
+            ("mwmbl", 1),
             ("mojeek", 1),
             ("cl0q", 1),
             ("tavily", 1),
@@ -4536,6 +4543,20 @@ async def web_search_endpoint(request: Request, q: str) -> dict:
                     or source_url in preferred_urls
                 ):
                     continue
+                if provider_name == "publisher_rss":
+                    editorial_domain = str(
+                        item.get("source_domain") or urlparse(source_url).hostname or ""
+                    ).casefold().removeprefix("www.")
+                    source_path_parts = {
+                        part for part in urlparse(source_url).path.split("/") if part
+                    }
+                    if (
+                        not editorial_domain
+                        or editorial_domain in selected_publisher_domains
+                        or not source_path_parts.intersection(local_news_sections)
+                    ):
+                        continue
+                    selected_publisher_domains.add(editorial_domain)
                 preferred_sources.append(item)
                 preferred_urls.add(source_url)
                 added += 1
