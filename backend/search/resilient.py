@@ -525,6 +525,12 @@ class WebOrchestrator:
             # original user query for ranking.
             return "Chile noticias hoy actualidad acontecimientos recientes"
         if is_realtime_query(cleaned):
+            # Preserve the complete locality before token compression. The
+            # generic topic tokenizer treats articles such as "Las" as stopwords,
+            # which turned "Las Condes" into the unrelated query "Condes Chile".
+            locality = _extract_realtime_locality(cleaned)
+            if locality and "chile" in lowered:
+                return f"{locality} Chile actualidad municipalidad comuna latest"
             # Realtime questions must retain their topical entities, not their
             # full conversational instructions. The raw Spanish prompt often
             # causes search providers to return a completely different topic.
