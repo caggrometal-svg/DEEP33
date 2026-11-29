@@ -997,6 +997,74 @@ def test_yahoo_does_not_fake_independent_quorum_when_bing_already_returned():
     assert result["verification"]["provider_quorum_met"] is False
 
 
+
+def test_yahoo_fallback_adds_domains_after_independent_provider_quorum_is_met():
+    from backend.search.resilient import WebOrchestrator
+
+    query = "situación actual de Las Condes Chile"
+    shared_domain_results = [
+        {
+            "title": "Actualidad de Las Condes Chile: información comunal",
+            "url": "https://prensamercosur.org/chile/las-condes-actualidad",
+            "snippet": "Información actual de Las Condes Chile y decisiones comunales recientes.",
+        },
+        {
+            "title": "Las Condes Chile: cambios y actualidad municipal",
+            "url": "https://prensamercosur.org/chile/las-condes-municipal",
+            "snippet": "Actualidad municipal de Las Condes Chile y novedades comunales.",
+        },
+    ]
+    yahoo_results = [
+        {
+            "title": "Las Condes: noticias y actualidad comunal",
+            "url": "https://www.emol.com/noticias/Nacional/2026/11/29/las-condes.html",
+            "snippet": "Información y actualidad reciente de la comuna de Las Condes en Chile.",
+        },
+        {
+            "title": "Las Condes Chile: información local actual",
+            "url": "https://www.latercera.com/nacional/noticia/las-condes-actualidad/",
+            "snippet": "Noticias e información local de Las Condes, Chile.",
+        },
+    ]
+    yahoo_calls = {"count": 0}
+
+    async def empty_provider(_query, _timeout, _limit):
+        return []
+
+    async def bing_provider(_query, _timeout, _limit):
+        return shared_domain_results
+
+    async def youcom_provider(_query, _timeout, _limit):
+        return shared_domain_results
+
+    async def yahoo_provider(_query, _timeout, _limit):
+        yahoo_calls["count"] += 1
+        return yahoo_results
+
+    async def exercise():
+        orchestrator = WebOrchestrator(
+            max_results=5,
+            provider_total_seconds=0.15,
+            global_budget_seconds=0.8,
+            fallback_delay_seconds=0,
+        )
+        for provider in tuple(orchestrator.providers):
+            orchestrator.providers[provider] = empty_provider
+        orchestrator.providers["bing"] = bing_provider
+        orchestrator.providers["youcom"] = youcom_provider
+        orchestrator.fallback_providers["mwmbl"] = empty_provider
+        orchestrator.fallback_providers["yahoo"] = yahoo_provider
+        return await orchestrator.search(query, fresh=True)
+
+    result = asyncio.run(exercise())
+    assert yahoo_calls["count"] == 1
+    assert result["ok"] is True, result
+    assert result["verification"]["provider_quorum_met"] is True
+    assert result["verification"]["domain_quorum_met"] is True
+    assert result["verification"]["distinct_providers"] >= 2
+    assert result["verification"]["distinct_domains"] >= 2
+
+
 def test_rss_publisher_metadata_preserves_real_domains_behind_google_news_links():
     import tools.web_search as module
     from backend.search.engine import deduplicate, rank_results
