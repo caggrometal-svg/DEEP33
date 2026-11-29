@@ -737,3 +737,14 @@ def test_realtime_locality_query_preserves_multiword_place_names() -> None:
     assert "Chile" in provider_query
     assert provider_query.casefold() != "condes chile latest"
 
+
+def test_news_domain_quorum_triggers_youcom_when_provider_quorum_is_already_met() -> None:
+    source = read("backend/search/resilient.py")
+    fallback = source.split("youcom_available = (", 1)[1].split(
+        "if youcom_available:", 1
+    )[0]
+
+    assert "len(relevant_provider_names(outcomes)) < required_provider_count" in fallback
+    assert "len(selected_domains_for_fallback) < required_domain_count" in fallback
+    assert "len(selected) < minimum_coverage" in fallback
+
