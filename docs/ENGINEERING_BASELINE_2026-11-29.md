@@ -76,3 +76,10 @@ The checkpoint is a recovery pointer, not a second development branch. Do not de
 ## Explicitly not certified
 
 This baseline does not claim that production is fully operational, that all 248 branches have been individually reviewed at commit level, that branch protection is configured, that Render failover works, or that Android end-to-end behavior passes. Those claims require separate live checks and evidence.
+
+## Consolidation actions performed on 2026-11-29
+
+- Created and verified this baseline document on `maintenance/production-baseline-2026-11-29`.
+- Verified the maintenance branch contains exactly one documentation commit on top of `main`; no application or production configuration files were changed.
+- Verified `checkpoint/baseline-2026-11-29` is identical to the inspected `main` baseline commit.
+- Closed PR #193 after recording that it is an exact duplicate of PR #194 at the same head SHA and with the same diff. PR #194 remains open as the single review thread. The branch and commit were not deleted.
