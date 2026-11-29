@@ -35,6 +35,8 @@ def test_vercel_health_endpoints_are_uncached_and_global_gate_checks_vercel_sha(
     )[0]
     assert "connect=min(2.5, bounded)" in search
     assert "read=min(3.5, bounded)" in search
+    assert search.count("min(float(timeout_seconds), 3.5)") >= 6
+    assert search.count("min(3.5, max(0.8, float(timeout_seconds)))") == 4
     assert "timeout=_http_timeout(min(float(timeout_seconds), 3.5))" in mwmbl
 
 
@@ -663,6 +665,7 @@ def test_render_ai_and_search_budgets_are_explicit_and_bounded() -> None:
     assert "pool=min(4.0, bounded)" in search
     assert 'min(20, int(os.getenv("WEB_SEARCH_HTTP_CONCURRENCY", "16")))' in search
     assert "max_connections=32" in search and "max_keepalive_connections=16" in search
+    assert "connect=min(2.0, DEFAULT_TIMEOUT_SECONDS)" in fetch
     assert "pool=max(4.0, min(6.0, DEFAULT_TIMEOUT_SECONDS))" in fetch
     assert "max_connections=20" in fetch and "max_keepalive_connections=10" in fetch
 
