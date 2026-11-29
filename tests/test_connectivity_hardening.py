@@ -569,14 +569,13 @@ def test_primary_edge_silent_internal_provider_fails_fast_without_empty_success(
     assert "if (emitted) {" in source
     assert "EDGE_AI_RETRY_COUNT = 0;" in source
 
-def test_every_apk_artifact_workflow_requires_the_current_main_certification() -> None:
+def test_certified_apk_workflows_require_current_main_certification() -> None:
     paths = (
         ".github/workflows/android-certified-apk.yml",
         ".github/workflows/android-delivery-apk.yml",
         ".github/workflows/android-current-apk.yml",
         ".github/workflows/android-debug-apk.yml",
         ".github/workflows/android-fast-apk.yml",
-        ".github/workflows/android-package.yml",
     )
     for path in paths:
         source = read(path)
@@ -587,6 +586,12 @@ def test_every_apk_artifact_workflow_requires_the_current_main_certification() -
         # The only APK artifacts distributed as current/certified must come from
         # a successful main release gate, not from a direct push to main.
         assert "branches: [main]" not in source, path
+
+    package_workflow = read(".github/workflows/android-package.yml")
+    assert "pull_request:" in package_workflow
+    assert "DEEP33-vercel-primary-debug-apk" in package_workflow
+    assert "production-pass" not in package_workflow
+
 
 
 
