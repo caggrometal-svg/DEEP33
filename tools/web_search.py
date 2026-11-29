@@ -44,12 +44,12 @@ _SEARCH_HTTP_SEMAPHORES_LOCK = Lock()
 def _http_timeout(seconds: float) -> httpx.Timeout:
     bounded = max(0.5, min(3.5, float(seconds)))
     return httpx.Timeout(
-        # One second was too tight for external-provider connection setup on Render.
-        # The provider and global search deadlines still cap total latency.
-        connect=min(1.8, bounded),
+        # Render's outbound TLS handshakes can exceed 1.8s under cold starts.
+        # Provider and global search deadlines still cap total latency.
+        connect=min(2.5, bounded),
         read=min(3.5, bounded),
         write=min(1.5, bounded),
-        pool=min(2.0, bounded),
+        pool=min(4.0, bounded),
     )
 
 
@@ -86,7 +86,7 @@ def _search_http_semaphore(loop: asyncio.AbstractEventLoop) -> asyncio.Semaphore
         if semaphore is None:
             limit = max(
                 4,
-                min(32, int(os.getenv("WEB_SEARCH_HTTP_CONCURRENCY", "32"))),
+                min(20, int(os.getenv("WEB_SEARCH_HTTP_CONCURRENCY", "16"))),
             )
             semaphore = asyncio.Semaphore(limit)
             _SEARCH_HTTP_SEMAPHORES[loop] = semaphore
@@ -102,8 +102,8 @@ async def _search_http_client():
                 timeout=_http_timeout(DEFAULT_TIMEOUT_SECONDS),
                 follow_redirects=True,
                 limits=httpx.Limits(
-                    max_connections=40,
-                    max_keepalive_connections=20,
+                    max_connections=32,
+                    max_keepalive_connections=16,
                     keepalive_expiry=30.0,
                 ),
             ),
@@ -653,7 +653,7 @@ async def _mojeek_search(query, timeout_seconds, max_results):
             "User-Agent": "DEEP33-WebSearch/1.0",
             "Accept": "text/html,application/xhtml+xml",
         },
-        timeout=_http_timeout(min(float(timeout_seconds), 2.5)),
+        timeout=_http_timeout(min(float(timeout_seconds), 3.5)),
     )
     if response.status_code >= 400:
         raise WebSearchError(f"WEB_SEARCH_MOJEEK_HTTP_{response.status_code}")
@@ -704,7 +704,7 @@ async def _cl0q_search(query, timeout_seconds, max_results):
             "User-Agent": "DEEP33-WebSearch/1.0",
             "Accept": "application/json",
         },
-        timeout=_http_timeout(min(float(timeout_seconds), 2.5)),
+        timeout=_http_timeout(min(float(timeout_seconds), 3.5)),
     )
     if response.status_code >= 400:
         raise WebSearchError(f"WEB_SEARCH_CL0Q_HTTP_{response.status_code}")
@@ -754,7 +754,7 @@ async def _youcom_search(query, timeout_seconds, max_results):
             "Mcp-Name": "you-search",
             "User-Agent": "DEEP33-WebSearch/1.0",
         },
-        timeout=_http_timeout(min(float(timeout_seconds), 2.5)),
+        timeout=_http_timeout(min(float(timeout_seconds), 3.5)),
     )
     if response.status_code >= 400:
         raise WebSearchError(f"WEB_SEARCH_YOUCOM_HTTP_{response.status_code}")
@@ -1026,7 +1026,7 @@ async def _google_news_search(query, timeout_seconds, max_results):
             "User-Agent": "DEEP33-WebSearch/1.0",
             "Accept": "application/rss+xml,application/xml,text/xml",
         },
-        timeout=_http_timeout(min(float(timeout_seconds), 2.5)),
+        timeout=_http_timeout(min(float(timeout_seconds), 3.5)),
     )
     # Google News uses standard RSS; reuse the bounded XML parser and URL checks,
     # but retain its own provenance rather than inheriting the Bing parser name.
@@ -1043,7 +1043,7 @@ async def _google_news_top_stories_search(timeout_seconds, max_results):
             "User-Agent": "DEEP33-WebSearch/1.0",
             "Accept": "application/rss+xml,application/xml,text/xml",
         },
-        timeout=_http_timeout(min(float(timeout_seconds), 2.5)),
+        timeout=_http_timeout(min(float(timeout_seconds), 3.5)),
     )
     results = await _parse_bing_rss(response, max_results)
     return [{**item, "provider": "google_news"} for item in results]
@@ -1063,7 +1063,7 @@ async def _bing_recent_news_search(
             "User-Agent": "DEEP33-WebSearch/1.0",
             "Accept": "application/rss+xml,application/xml,text/xml",
         },
-        timeout=_http_timeout(min(2.5, max(0.8, float(timeout_seconds)))),
+        timeout=_http_timeout(min(3.5, max(0.8, float(timeout_seconds)))),
     )
     results = await _parse_bing_rss(response, max_results)
     return [{**item, "provider": "bing"} for item in results]
@@ -1110,7 +1110,7 @@ async def _publisher_rss_search(
                         "User-Agent": "DEEP33-WebSearch/1.0",
                         "Accept": "application/rss+xml,application/xml,text/xml",
                     },
-                    timeout=_http_timeout(min(2.5, max(0.8, float(timeout_seconds)))),
+                    timeout=_http_timeout(min(3.5, max(0.8, float(timeout_seconds)))),
                 )
             items = await _parse_bing_rss(response, per_feed_limit)
             candidates = []
@@ -1244,7 +1244,7 @@ async def _publisher_html_search(
                         "User-Agent": "DEEP33-WebSearch/1.0",
                         "Accept": "text/html,application/xhtml+xml",
                     },
-                    timeout=_http_timeout(min(2.5, max(0.8, float(timeout_seconds)))),
+                    timeout=_http_timeout(min(3.5, max(0.8, float(timeout_seconds)))),
                 )
             response.raise_for_status()
             parser = _PublisherArticleLinkParser(str(response.url or page_url))
@@ -1425,7 +1425,7 @@ async def search_recent_news_candidates(
     if not cleaned:
         return []
     limit = max(1, min(24, int(max_results)))
-    budget = min(2.5, max(0.8, float(timeout_seconds)))
+    budget = min(3.5, max(0.8, float(timeout_seconds)))
     publisher_domains = (
         "biobiochile.cl",
         "cooperativa.cl",
@@ -1792,7 +1792,7 @@ async def _yahoo_search(
             "User-Agent": "DEEP33-WebSearch/1.0",
             "Accept": "text/html,application/xhtml+xml",
         },
-        timeout=_http_timeout(min(float(timeout_seconds), 2.5)),
+        timeout=_http_timeout(min(float(timeout_seconds), 3.5)),
     )
     if response.status_code >= 400:
         raise WebSearchError(f"WEB_SEARCH_YAHOO_HTTP_{response.status_code}")
