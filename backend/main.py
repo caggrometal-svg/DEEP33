@@ -377,7 +377,7 @@ def _publisher_rss_snippet_evidence_pages(
         if len(title) < 12 or len(snippet) < 80:
             continue
 
-        item_text = _normalise_lookup_query(f"{title} {snippet}")
+        item_text = _normalise_lookup_query(f"{title} {snippet}").casefold()
         item_tokens = set(re.findall(r"[a-záéíóúüñ0-9]+", item_text))
         topic_match = bool(topic_tokens & item_tokens)
         if topic_tokens & {"politica", "política", "politico", "político"}:
@@ -2023,7 +2023,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
             is_publisher_rss = provider in {"publisher_rss", "publisher_feed"}
             item_text = _normalise_lookup_query(
                 " ".join(str(item.get(key) or "") for key in ("title", "snippet", "description"))
-            )
+            ).casefold()
             item_tokens = set(re.findall(r"[a-záéíóúüñ0-9]+", item_text))
             topic_match = bool(topic_tokens & item_tokens)
             if topic_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}:
@@ -2095,7 +2095,7 @@ def _rank_recent_news_candidates(query: str, candidates: list[dict]) -> list[dic
         if topic_tokens:
             retained_text = _normalise_lookup_query(
                 " ".join(str(retained.get(key) or "") for key in ("title", "snippet", "description"))
-            )
+            ).casefold()
             retained_tokens = set(re.findall(r"[a-záéíóúüñ0-9]+", retained_text))
             topic_match = bool(topic_tokens & retained_tokens)
             if topic_tokens & {"politica", "política", "politico", "político", "politicos", "políticos", "politicas", "políticas"}:
