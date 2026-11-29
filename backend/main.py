@@ -1976,7 +1976,7 @@ def _is_chile_scoped_news_candidate(query: str, item: dict) -> bool:
     )
     explicit_country_context = bool(
         re.search(
-            r"\\b(?:chile|chileno|chilena|chilenos|chilenas)\\b",
+            r"\b(?:chile|chileno|chilena|chilenos|chilenas)\b",
             title_snippet,
             re.IGNORECASE,
         )
