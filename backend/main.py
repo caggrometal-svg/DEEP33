@@ -3970,8 +3970,17 @@ async def liveness() -> dict:
     }
 
 
+def _set_no_cache_headers(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["CDN-Cache-Control"] = "no-store"
+    response.headers["Vercel-CDN-Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+
+
 @app.get("/health")
-async def health() -> dict:
+async def health(response: Response) -> dict:
+    _set_no_cache_headers(response)
     return {
         "status": "PASS",
         "service": APP_NAME,
@@ -3986,6 +3995,7 @@ async def health() -> dict:
 
 @app.get("/ready")
 async def ready(response: Response) -> dict:
+    _set_no_cache_headers(response)
     network = await network_probe()
     gateway_status = await gateway_probe()
     memory_ok = False
