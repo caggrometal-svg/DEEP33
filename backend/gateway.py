@@ -141,7 +141,7 @@ class GatewayConfig:
         ).strip()
         primary_model = os.getenv(
             "AI_GATEWAY_MODEL",
-            "dots-studio/dots-3-note-preview:free",
+            "nvidia/nemotron-3-ultra-550b-a55b:free",
         ).strip()
         primary_api_key = os.getenv("AI_GATEWAY_API_KEY", "").strip()
         primary_host = _provider_hostname(primary_url)
